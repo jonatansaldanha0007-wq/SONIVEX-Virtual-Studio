@@ -9,6 +9,7 @@ A 3D music-studio companion designed to work alongside FL Studio.
 - Five interactive stations: Mixer, Synth, Drums, Microphone, and SONIVEX MixAura AT 007.
 - A HUD that opens a station information panel when the player interacts.
 - A GitHub Actions validation workflow for headless Godot project import.
+- A versioned loopback TCP/JSON bridge client scaffold for a future JUCE/VST3 endpoint.
 
 ## Run the prototype
 
@@ -40,6 +41,6 @@ The real-time audio callback must remain isolated from 3D rendering, networking,
 
 ## Current limitations
 
-This is an early playable foundation, not a finished studio or plugin. The station panels are prototype UI only. There is no real audio routing, VST3, FL Studio control, MixAura integration, multiplayer, voice chat, or commercial plugin redistribution yet. The MixAura AT 007 remains a separate project; this repository only reserves a station for a future authorized integration.
+This is an early playable foundation, not a finished studio or plugin. The station panels are prototype UI only. The local bridge client and protocol contract are present, but the matching JUCE/VST3 server is not implemented yet. There is no live audio routing, FL Studio control, MixAura integration, multiplayer, voice chat, or commercial plugin redistribution yet. The MixAura AT 007 remains a separate project; this repository only reserves a station for a future authorized integration.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

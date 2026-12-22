@@ -3,9 +3,11 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 const StationScript = preload("res://scripts/station.gd")
 const HudScript = preload("res://scripts/hud.gd")
+const BridgeScript = preload("res://scripts/bridge_client.gd")
 
 var hud: CanvasLayer
 var player: CharacterBody3D
+var bridge: Node
 
 func _ready() -> void:
 	_build_lighting()
@@ -13,6 +15,7 @@ func _ready() -> void:
 	_build_stations()
 	_build_player()
 	_build_hud()
+	_build_bridge()
 
 func _build_lighting() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -82,10 +85,25 @@ func _build_hud() -> void:
 	hud = HudScript.new()
 	add_child(hud)
 
+func _build_bridge() -> void:
+	bridge = Node.new()
+	bridge.set_script(BridgeScript)
+	bridge.name = "LocalPluginBridge"
+	add_child(bridge)
+	bridge.connect("connection_changed", _on_bridge_connection_changed)
+	bridge.connect("bridge_error", _on_bridge_error)
+
+func _on_bridge_connection_changed(connected: bool) -> void:
+	hud.call("set_bridge_status", connected)
+
+func _on_bridge_error(message: String) -> void:
+	push_warning(message)
+
 func _on_station_interacted(station: Node) -> void:
 	var station_id := str(station.get_meta("station_id", ""))
 	var station_title := str(station.get_meta("station_title", "Estação"))
 	hud.call("show_station", station_id, station_title)
+	bridge.call("send_message", {"type": "station_focus", "station_id": station_id})
 
 func _add_box(box_position: Vector3, box_size: Vector3, tint: Color, collision_enabled: bool) -> void:
 	var body := StaticBody3D.new()

@@ -4,6 +4,7 @@ var station_panel: PanelContainer
 var station_title: Label
 var station_description: Label
 var hint_label: Label
+var bridge_status_label: Label
 
 func _ready() -> void:
 	var root := Control.new()
@@ -16,6 +17,13 @@ func _ready() -> void:
 	hint_label.add_theme_font_size_override("font_size", 18)
 	hint_label.add_theme_color_override("font_color", Color(0.72, 0.88, 1.0))
 	root.add_child(hint_label)
+
+	bridge_status_label = Label.new()
+	bridge_status_label.text = "PLUGIN: DESCONECTADO"
+	bridge_status_label.position = Vector2(24, 52)
+	bridge_status_label.add_theme_font_size_override("font_size", 15)
+	bridge_status_label.add_theme_color_override("font_color", Color(1.0, 0.65, 0.35))
+	root.add_child(bridge_status_label)
 
 	var crosshair := Label.new()
 	crosshair.text = "+"
@@ -53,6 +61,10 @@ func _ready() -> void:
 	close_button.text = "Fechar painel"
 	close_button.pressed.connect(close_station)
 	column.add_child(close_button)
+
+func set_bridge_status(connected: bool) -> void:
+	bridge_status_label.text = "PLUGIN: CONECTADO" if connected else "PLUGIN: DESCONECTADO"
+	bridge_status_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.65) if connected else Color(1.0, 0.65, 0.35))
 
 func show_station(id: String, title: String) -> void:
 	station_title.text = title

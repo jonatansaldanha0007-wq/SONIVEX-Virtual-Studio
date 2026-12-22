@@ -15,7 +15,7 @@
 - [ ] Add saveable room layout and settings
 
 ## Phase 3 — FL Studio / audio integration
-- [ ] Specify and version the local IPC protocol
+- [x] Specify and version the local IPC protocol
 - [ ] Implement a companion bridge client
 - [ ] Implement a JUCE-side bridge endpoint outside the audio callback
 - [ ] Integrate one authorized MixAura AT 007 parameter as the first live station
