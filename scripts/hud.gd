@@ -50,7 +50,7 @@ func _ready() -> void:
 	column.add_child(station_description)
 
 	var close_button := Button.new()
-	close_button.text = "Fechar  (E / ESC)"
+	close_button.text = "Fechar painel"
 	close_button.pressed.connect(close_station)
 	column.add_child(close_button)
 
