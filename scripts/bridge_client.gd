@@ -47,6 +47,9 @@ func _process(delta: float) -> void:
 			_connect_local()
 
 func _connect_local() -> void:
+	if _peer.get_status() != StreamPeerTCP.STATUS_NONE:
+		_peer.disconnect_from_host()
+		_peer = StreamPeerTCP.new()
 	var err := _peer.connect_to_host(host, port)
 	if err != OK:
 		bridge_error.emit("Não foi possível iniciar conexão local: %s" % error_string(err))
