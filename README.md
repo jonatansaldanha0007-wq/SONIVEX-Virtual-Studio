@@ -1,46 +1,59 @@
 # SONIVEX Virtual Studio
 
-A 3D music-studio companion designed to work alongside FL Studio.
+A walkable 3D music-studio companion designed to evolve alongside FL Studio. The product identity is **SONIVEX**.
 
-## What is in this repository now
+## Current prototype
 
-- A Godot 4.3+ 3D studio prototype built from native 3D primitives (no external assets required).
-- A third-person character controller with keyboard movement, mouse camera, jump, and gamepad analog movement.
-- Five interactive stations: Mixer, Synth, Drums, Microphone, and SONIVEX MixAura AT 007.
-- A HUD that opens a station information panel when the player interacts.
-- A GitHub Actions validation workflow for headless Godot project import.
-- A versioned loopback TCP/JSON bridge client scaffold for a future JUCE/VST3 endpoint.
+- Godot 4.3+ project; studio room generated from native 3D geometry.
+- Visible third-person avatar with a follow camera.
+- Keyboard movement, mouse look, jump, and initial gamepad movement/interact.
+- Five equipment stations: Mixer, Synth, Drums, Microphone/Recording, and SONIVEX MixAura AT 007.
+- Station equipment mockups, labels, interaction ray, and information HUD.
+- Optional loopback TCP/JSON bridge client scaffold (protocol v1).
+- GitHub Actions headless import and main-scene smoke check.
 
-## Run the prototype
+This is a prototype foundation. It is not yet a finished DAW, a full plugin host, or a live FL Studio control surface.
 
-1. Install Godot 4.3 or newer.
-2. Clone this repository.
-3. Open the repository folder in Godot, or run:
+## Run on Windows
 
+1. Install Godot 4.3 or newer (standard build, not .NET).
+2. Clone this repository:
+   `git clone https://github.com/jonatansaldanha0007-wq/SONIVEX-Virtual-Studio.git`
+3. Open the cloned folder in Godot, or run from PowerShell:
    `godot --editor --path .`
-
-4. Press F6/F5 or run the main scene.
+4. Press F6/F5 or use **Run Project**.
 
 ## Controls
 
-- WASD or arrow keys: move.
-- Mouse: look around.
-- Space: jump.
-- E: interact with a station.
-- Esc: release/capture the mouse.
-- Gamepad: left stick to move; the interaction action can be mapped in Godot's Input Map.
+| Input | Action |
+|---|---|
+| W/A/S/D or arrow keys | Walk |
+| Mouse | Look around |
+| Space / gamepad B | Jump |
+| E / gamepad A | Interact with the station in the crosshair |
+| Esc | Toggle mouse capture |
+| Left gamepad stick | Move |
 
-## Architecture direction
+## Architecture
 
-- **Godot companion:** 3D room, player, camera, interaction, and interface.
-- **JUCE/C++ VST3:** real-time audio processing hosted by the DAW.
-- **Local IPC bridge:** versioned communication between the companion and plugin.
-- **Online services (later):** rooms, presence, voice, and collaboration.
+- **Godot companion:** room, avatar, camera, navigation, station interaction, and visual UI.
+- **JUCE/C++ VST3:** audio processing and host automation inside the DAW; remains a separate codebase.
+- **Local IPC bridge:** versioned loopback-only communication between the companion and an authorized plugin endpoint.
+- **Future services:** optional collaboration, rooms, presence, and voice; never prerequisites for local use.
 
-The real-time audio callback must remain isolated from 3D rendering, networking, blocking I/O, and unnecessary memory allocation.
+The real-time audio callback must remain isolated from rendering, networking, blocking I/O, and unnecessary allocations.
 
-## Current limitations
+## Integration status and limitations
 
-This is an early playable foundation, not a finished studio or plugin. The station panels are prototype UI only. The local bridge client and protocol contract are present, but the matching JUCE/VST3 server is not implemented yet. There is no live audio routing, FL Studio control, MixAura integration, multiplayer, voice chat, or commercial plugin redistribution yet. The MixAura AT 007 remains a separate project; this repository only reserves a station for a future authorized integration.
+The Godot bridge client and protocol contract exist, but the matching JUCE/VST3 server is not yet implemented. Station panels are currently informational mockups: no live audio routing, FL Studio control, parameter writes, plugin hosting, multiplayer, or voice chat is connected. The MixAura AT 007 remains a separate project; this repository reserves a station for a future authorized integration and must not duplicate its DSP or change its existing parameter IDs, presets, automation, or licensing.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Do not describe the project as FL Studio-integrated until the Windows bridge endpoint and real DAW behavior have been built and tested.
+
+## Development checks
+
+- Open the project in Godot and run the main scene.
+- Confirm avatar movement, camera, jump, station targeting, HUD, and clean exit.
+- Check the **Actions** tab in GitHub for the headless import/smoke workflow.
+- Keep generated imports and local build output out of commits.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IPC-PROTOCOL.md](docs/IPC-PROTOCOL.md), [docs/BRIDGE-IMPLEMENTATION.md](docs/BRIDGE-IMPLEMENTATION.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
