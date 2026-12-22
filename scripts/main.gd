@@ -69,14 +69,14 @@ func _build_stations() -> void:
 		station.set_script(StationScript)
 		station.position = data["position"]
 		add_child(station)
-		station.setup(data["id"], data["title"], data["color"])
+		station.call("setup", data["id"], data["title"], data["color"])
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.set_script(PlayerScript)
 	player.position = Vector3(0, 0.15, 3.8)
 	add_child(player)
-	player.station_interacted.connect(_on_station_interacted)
+	player.connect("station_interacted", _on_station_interacted)
 
 func _build_hud() -> void:
 	hud = HudScript.new()
@@ -85,7 +85,7 @@ func _build_hud() -> void:
 func _on_station_interacted(station: Node) -> void:
 	var station_id := str(station.get_meta("station_id", ""))
 	var station_title := str(station.get_meta("station_title", "Estação"))
-	hud.show_station(station_id, station_title)
+	hud.call("show_station", station_id, station_title)
 
 func _add_box(box_position: Vector3, box_size: Vector3, tint: Color, collision_enabled: bool) -> void:
 	var body := StaticBody3D.new()
