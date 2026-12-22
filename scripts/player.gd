@@ -12,16 +12,12 @@ var camera: Camera3D
 var pitch: float = 0.0
 
 func _ready() -> void:
-	_add_input_action("move_left", [_key(KEY_A), _key(KEY_LEFT)])
-	_add_input_action("move_right", [_key(KEY_D), _key(KEY_RIGHT)])
-	_add_input_action("move_forward", [_key(KEY_W), _key(KEY_UP)])
-	_add_input_action("move_back", [_key(KEY_S), _key(KEY_DOWN)])
-	_add_input_action("jump", [_key(KEY_SPACE)])
-	_add_input_action("interact", [_key(KEY_E), _joy_button(JOY_BUTTON_A)])
 	_add_input_action("move_left", [_key(KEY_A), _key(KEY_LEFT), _joy_axis(JOY_AXIS_LEFT_X, -1.0)])
 	_add_input_action("move_right", [_key(KEY_D), _key(KEY_RIGHT), _joy_axis(JOY_AXIS_LEFT_X, 1.0)])
 	_add_input_action("move_forward", [_key(KEY_W), _key(KEY_UP), _joy_axis(JOY_AXIS_LEFT_Y, -1.0)])
 	_add_input_action("move_back", [_key(KEY_S), _key(KEY_DOWN), _joy_axis(JOY_AXIS_LEFT_Y, 1.0)])
+	_add_input_action("jump", [_key(KEY_SPACE)])
+	_add_input_action("interact", [_key(KEY_E), _joy_button(JOY_BUTTON_A)])
 	_add_input_action("toggle_mouse", [_key(KEY_ESCAPE)])
 
 	var capsule := CapsuleShape3D.new()
