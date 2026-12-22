@@ -1,34 +1,45 @@
 # SONIVEX Virtual Studio
 
-A 3D music-studio experience designed to work alongside FL Studio.
+A 3D music-studio companion designed to work alongside FL Studio.
 
-## Foundation
+## What is in this repository now
 
-- Godot 4 prototype structure for the 3D studio.
-- Third-person player controller and initial gamepad support.
-- Interactive station framework and HUD.
-- Architecture planned for a JUCE/C++ VST3 audio engine and a versioned local bridge.
+- A Godot 4.3+ 3D studio prototype built from native 3D primitives (no external assets required).
+- A third-person character controller with keyboard movement, mouse camera, jump, and gamepad analog movement.
+- Five interactive stations: Mixer, Synth, Drums, Microphone, and SONIVEX MixAura AT 007.
+- A HUD that opens a station information panel when the player interacts.
+- A GitHub Actions validation workflow for headless Godot project import.
 
-## Current status
+## Run the prototype
 
-This is a prototype foundation, not a finished plugin. It does not yet include a working VST3, FL Studio integration, real DSP, multiplayer, voice chat, or commercial plugin redistribution.
+1. Install Godot 4.3 or newer.
+2. Clone this repository.
+3. Open the repository folder in Godot, or run:
 
-## Architecture
+   `godot --editor --path .`
 
-- Godot companion: 3D world, player, camera, interaction, and UI.
-- JUCE/C++ VST3: native audio processing hosted by the DAW.
-- Local IPC bridge: communication between companion and plugin.
-- Online services: later rooms, presence, voice, and collaboration.
-
-Keep rendering and networking isolated from the real-time audio callback. Avoid blocking I/O and unnecessary allocations on the audio thread.
-
-## Requirements
-
-Godot 4.3 or newer for the current prototype.
+4. Press F6/F5 or run the main scene.
 
 ## Controls
 
-- WASD / arrows: move.
-- Mouse: camera look.
-- E: interact.
-- Gamepad: initial analog movement support.
+- WASD or arrow keys: move.
+- Mouse: look around.
+- Space: jump.
+- E: interact with a station.
+- Esc: release/capture the mouse.
+- Gamepad: left stick to move; the interaction action can be mapped in Godot's Input Map.
+
+## Architecture direction
+
+- **Godot companion:** 3D room, player, camera, interaction, and interface.
+- **JUCE/C++ VST3:** real-time audio processing hosted by the DAW.
+- **Local IPC bridge:** versioned communication between the companion and plugin.
+- **Online services (later):** rooms, presence, voice, and collaboration.
+
+The real-time audio callback must remain isolated from 3D rendering, networking, blocking I/O, and unnecessary memory allocation.
+
+## Current limitations
+
+This is an early playable foundation, not a finished studio or plugin. The station panels are prototype UI only. There is no real audio routing, VST3, FL Studio control, MixAura integration, multiplayer, voice chat, or commercial plugin redistribution yet. The MixAura AT 007 remains a separate project; this repository only reserves a station for a future authorized integration.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
