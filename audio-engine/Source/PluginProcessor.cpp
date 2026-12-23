@@ -12,7 +12,6 @@ SONIVEXAudioProcessor::SONIVEXAudioProcessor()
     masterGainDb = parameters.getRawParameterValue("master_gain_db");
     masterReverbWet = parameters.getRawParameterValue("master_reverb_wet");
     masterStereoWidth = parameters.getRawParameterValue("master_stereo_width");
-    const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
     for (int i = 0; i < 3; ++i)
     {
         const auto suffix = juce::String(i);
@@ -50,16 +49,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout SONIVEXAudioProcessor::creat
         juce::NormalisableRange<float>{-60.0f, 6.0f, 0.1f}, -6.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_reverb_wet", 1}, "Master Reverb Wet", juce::NormalisableRange<float>{0.0f, 100.0f, 0.1f}, 0.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_stereo_width", 1}, "Master Stereo Width", juce::NormalisableRange<float>{0.0f, 200.0f, 0.1f}, 100.0f));
-    const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
-    for (int i = 0; i < 3; ++i)
-    {
-        const auto suffix = juce::String(i);
-        const auto name = juce::String(mixerNames[i]);
-        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_gain_" + suffix, 1}, name + " Volume", juce::NormalisableRange<float>{0.0f, 150.0f, 0.1f}, 100.0f));
-        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_pan_" + suffix, 1}, name + " Pan", juce::NormalisableRange<float>{-100.0f, 100.0f, 0.1f}, 0.0f));
-        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_mute_" + suffix, 1}, name + " Mute", false));
-        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_solo_" + suffix, 1}, name + " Solo", false));
-    }
     const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
     for (int i = 0; i < 3; ++i)
     {
