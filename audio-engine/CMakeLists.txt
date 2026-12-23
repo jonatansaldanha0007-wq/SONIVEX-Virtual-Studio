@@ -39,6 +39,15 @@ target_sources(SONIVEX_Studio PRIVATE
     Source/modules/SonivexSynthProcessor.h
 )
 
+add_library(mixaura_engine STATIC Source/modules/mixaura/TuneEngine.cpp)
+target_include_directories(mixaura_engine PUBLIC Source/modules/mixaura)
+set_target_properties(mixaura_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(mixaura_engine PRIVATE /O2)
+else()
+    target_compile_options(mixaura_engine PRIVATE -O3)
+endif()
+
 target_include_directories(SONIVEX_Studio PRIVATE Source Source/modules)
 
 target_compile_definitions(SONIVEX_Studio
@@ -52,6 +61,7 @@ target_link_libraries(SONIVEX_Studio
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
+        mixaura_engine
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
