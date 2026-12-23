@@ -21,13 +21,14 @@ ctest --test-dir build-audio -C Release --output-on-failure
 - New fixed-storage 24-voice instrument rack: Piano Synth, Electric Keys, Synth Bass, Warm Pad and Lead Synth patches selected by MIDI Program Change (programs 0-4).
 - Synthesized drum kit on MIDI channel 10: kick (note 36), snare (38/40), and hi-hat/cymbal-style noise voices (other notes).
 - Fixed-size voice pools and no dynamic allocation, file I/O or locks in the instrument render callback.
+- SFZ subset parser groundwork for key/velocity zones, sample paths, root key, loop points, volume, pan and amplitude envelope settings; parsing is explicitly off the audio thread.
 - Master gain with smoothing and saved APVTS state.
 - MixAura AT 007 DSP vendored from `s_tune` commit `3037b6e4fe5abe6f1f069544a3f38271053e724f`, compiled as a static library and inserted on the incoming stereo audio path.
 - MixAura controls: enable, bypass, key, scale, note switches, retune speed, amount, Flex Tune, Humanize, Natural Vibrato, Tracking, Natural/Hard mode and LIVE/STUDIO quality.
 - Automated smoke tests for synth output, instrument patches/drums, and MixAura DSP.
 
 ## Important limitations / next steps
-- The Piano Synth patch is a synthesized piano-like tone, NOT a realistic sampled acoustic piano. A licensed SF2/SFZ sample bank and a sample playback layer are still required for that quality.
+- The Piano Synth patch is a synthesized piano-like tone, NOT a realistic sampled acoustic piano. A licensed SF2/SFZ sample bank and a real-time-safe sample playback layer are still required for that quality. The current SFZ parser is groundwork only; it does not yet decode or play samples.
 - Instrument rack patches are currently selected by MIDI Program Change. A dedicated editor, patch selector, per-instrument controls, preset browser and station UI are pending.
 - Drum voices are synthesized prototypes, not multisampled acoustic drums.
 - The previous sine synth source remains in the project for regression testing but the main graph now uses the instrument rack.
