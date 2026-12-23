@@ -77,7 +77,7 @@ void applyRegion(const Opcodes& opcodes, const juce::File& sfzFile,
     sonivex::SfzRegion region;
     const auto sampleFile = juce::File::isAbsolutePath(samplePath)
         ? juce::File(samplePath) : sfzFile.getParentDirectory().getChildFile(samplePath);
-    region.sampleFile = sampleFile.getFullPathName();
+    region.sampleFile = sampleFile;
 
     const auto get = [&opcodes](const juce::String& key, const juce::String& fallback)
     { return opcodes.values.getValue(key, fallback); };
