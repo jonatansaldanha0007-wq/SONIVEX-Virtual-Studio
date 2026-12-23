@@ -22,7 +22,9 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.15; }
+    // Longest synthesized drum tail is the kick (0.42 s exponential time constant,
+    // rendered until its envelope falls below 0.0005), approximately 3.2 seconds.
+    double getTailLengthSeconds() const override { return 3.3; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
