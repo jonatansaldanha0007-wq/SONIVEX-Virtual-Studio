@@ -34,6 +34,8 @@ bool SONIVEXAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 
 void SONIVEXAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+    masterGainLinear.reset(sampleRate, 0.02);
+    masterGainLinear.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(-6.0f));
     buildGraph(sampleRate, samplesPerBlock);
     if (graph)
         graph->prepareToPlay(sampleRate, samplesPerBlock);
@@ -82,7 +84,13 @@ void SONIVEXAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         buffer.clear();
 
     const float gainDb = masterGainDb != nullptr ? masterGainDb->load(std::memory_order_relaxed) : -6.0f;
-    buffer.applyGain(juce::Decibels::decibelsToGain(gainDb));
+    masterGainLinear.setTargetValue(juce::Decibels::decibelsToGain(gainDb));
+    for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+    {
+        const float gain = masterGainLinear.getNextValue();
+        for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+            buffer.setSample(channel, sample, buffer.getSample(channel, sample) * gain);
+    }
 }
 
 juce::AudioProcessorEditor* SONIVEXAudioProcessor::createEditor()
