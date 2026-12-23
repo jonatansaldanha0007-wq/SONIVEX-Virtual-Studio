@@ -11,7 +11,7 @@ public:
  bool loadSfzFile(const juce::File& sfzFile, juce::String& error);
  void prepareToPlay(double outputSampleRate) noexcept;
  void releaseResources() noexcept;
- void processBlock(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi) noexcept;
+ void processBlock(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, bool clearOutput = true) noexcept;
  int getNumRegions() const noexcept { return static_cast<int>(regions.size()); }
  int getNumLoadedSamples() const noexcept { return static_cast<int>(samples.size()); }
 private:

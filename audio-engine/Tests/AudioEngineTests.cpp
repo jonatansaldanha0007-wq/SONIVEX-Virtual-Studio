@@ -141,6 +141,27 @@ public:
    float peak=0.0f;bool finite=true;for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i){const float x=output.getSample(ch,i);peak=juce::jmax(peak,std::abs(x));finite=finite&&std::isfinite(x);}expect(finite);expect(peak>0.001f);
    midi.clear();midi.addEvent(juce::MidiMessage::noteOff(1,69),0);player.processBlock(output,midi);}
   folder.deleteRecursively();
+  beginTest("Rack loads an SFZ instrument and renders its samples");
+  const auto rackFolder=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("SONIVEX_Rack_Sampler_Test");
+  rackFolder.deleteRecursively();expect(rackFolder.createDirectory());
+  const auto rackWav=rackFolder.getChildFile("rack-tone.wav");
+  auto rackStream=rackWav.createOutputStream();expect(rackStream!=nullptr);
+  if(rackStream!=nullptr){
+   juce::AudioBuffer<float> source(1,4096);
+   for(int i=0;i<source.getNumSamples();++i)source.setSample(0,i,0.4f*std::sin(juce::MathConstants<float>::twoPi*330.0f*i/44100.0f));
+   juce::WavAudioFormat wav;std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(rackStream.release(),44100.0,1,24,{},0));
+   expect(writer!=nullptr);if(writer!=nullptr)expect(writer->writeFromAudioSampleBuffer(source,0,source.getNumSamples()));
+  }
+  const auto rackSfz=rackFolder.getChildFile("rack.sfz");
+  expect(rackSfz.replaceWithText("<region> sample=rack-tone.wav key=57 pitch_keycenter=57"));
+  SonivexInstrumentRackProcessor rack;rack.prepareToPlay(48000.0,512);
+  juce::String loadError;const bool rackLoaded=rack.loadSfzInstrument(rackSfz,loadError);expect(rackLoaded,loadError);
+  juce::AudioBuffer<float> rackAudio(2,512);juce::MidiBuffer rackMidi;
+  rackMidi.addEvent(juce::MidiMessage::noteOn(1,57,0.9f),0);rack.processBlock(rackAudio,rackMidi);
+  float rackPeak=0.0f;bool rackFinite=true;
+  for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i){const float x=rackAudio.getSample(ch,i);rackPeak=juce::jmax(rackPeak,std::abs(x));rackFinite=rackFinite&&std::isfinite(x);}
+  expect(rackFinite);expect(rackPeak>0.001f);
+  rackFolder.deleteRecursively();
  }
 }; static SonivexSamplePlayerTest samplePlayerTest;
 

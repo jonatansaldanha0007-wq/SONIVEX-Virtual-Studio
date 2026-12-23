@@ -15,6 +15,7 @@ SonivexInstrumentRackProcessor::SonivexInstrumentRackProcessor()
 void SonivexInstrumentRackProcessor::prepareToPlay(double newSampleRate, int)
 {
     sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+    samplePlayer.prepareToPlay(sampleRate);
     attackCoefficient = 1.0f - std::exp(-1.0f / (0.012f * static_cast<float>(sampleRate)));
     releaseCoefficient = 1.0f - std::exp(-1.0f / (0.18f * static_cast<float>(sampleRate)));
     for (auto& voice : voices) voice = {};
@@ -25,6 +26,15 @@ void SonivexInstrumentRackProcessor::releaseResources()
 {
     for (auto& voice : voices) voice = {};
     for (auto& drum : drums) drum = {};
+    samplePlayer.releaseResources();
+}
+
+bool SonivexInstrumentRackProcessor::loadSfzInstrument(const juce::File& sfzFile, juce::String& error)
+{
+    // The caller must suspend host processing before replacing decoded sample storage.
+    const bool loaded = samplePlayer.loadSfzFile(sfzFile, error);
+    if (loaded) samplePlayer.prepareToPlay(sampleRate);
+    return loaded;
 }
 
 bool SonivexInstrumentRackProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -52,6 +62,8 @@ void SonivexInstrumentRackProcessor::processBlock(juce::AudioBuffer<float>& buff
         cursor = position;
     }
     render(buffer, cursor, buffer.getNumSamples() - cursor);
+    if (samplePlayer.getNumRegions() > 0)
+        samplePlayer.processBlock(buffer, midi, false);
 }
 
 void SonivexInstrumentRackProcessor::handleMidi(const juce::MidiMessage& message) noexcept

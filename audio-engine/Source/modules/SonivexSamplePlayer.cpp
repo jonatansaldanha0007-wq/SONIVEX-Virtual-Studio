@@ -4,7 +4,7 @@
 namespace sonivex {
 SonivexSamplePlayer::SonivexSamplePlayer() = default;
 bool SonivexSamplePlayer::loadSfzFile(const juce::File& sfzFile, juce::String& error) {
- samples.clear(); regions.clear(); voices={}; error.clear();
+ error.clear();
  if(!sfzFile.existsAsFile()){error="SFZ file does not exist: "+sfzFile.getFullPathName();return false;}
  const auto parsed=SonivexSfzParser::parseText(sfzFile.loadFileAsString(),sfzFile);
  if(!parsed.wasSuccessful()){error=parsed.error.isNotEmpty()?parsed.error:"SFZ contains no playable regions.";return false;}
@@ -33,12 +33,12 @@ bool SonivexSamplePlayer::loadSfzFile(const juce::File& sfzFile, juce::String& e
   r.pan=juce::jlimit(-1.0f,1.0f,source.pan*0.01f);r.attackSeconds=source.attackSeconds;r.releaseSeconds=source.releaseSeconds;
   loadedRegions.push_back(r);
  }
- samples=std::move(loadedSamples);regions=std::move(loadedRegions);return !regions.empty();
+ samples=std::move(loadedSamples);regions=std::move(loadedRegions);voices={};return !regions.empty();
 }
 void SonivexSamplePlayer::prepareToPlay(double rate) noexcept {outputSampleRate=rate>0.0?rate:44100.0;voices={};}
 void SonivexSamplePlayer::releaseResources() noexcept {voices={};}
-void SonivexSamplePlayer::processBlock(juce::AudioBuffer<float>& output,juce::MidiBuffer& midi) noexcept {
- juce::ScopedNoDenormals noDenormals;output.clear();int cursor=0;
+void SonivexSamplePlayer::processBlock(juce::AudioBuffer<float>& output,juce::MidiBuffer& midi,bool clearOutput) noexcept {
+ juce::ScopedNoDenormals noDenormals;if(clearOutput)output.clear();int cursor=0;
  for(const auto metadata:midi){const int position=juce::jlimit(cursor,output.getNumSamples(),metadata.samplePosition);render(output,cursor,position-cursor);handleMidi(metadata.getMessage());cursor=position;}
  render(output,cursor,output.getNumSamples()-cursor);
 }

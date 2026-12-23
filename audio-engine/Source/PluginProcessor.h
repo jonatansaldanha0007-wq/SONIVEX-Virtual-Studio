@@ -5,6 +5,8 @@
 #include <array>
 #include <memory>
 
+class SonivexInstrumentRackProcessor;
+
 class SONIVEXAudioProcessor final : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
@@ -37,9 +39,13 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    // Safely loads an SFZ while plugin processing is suspended.
+    bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     std::unique_ptr<juce::AudioProcessorGraph> graph;
+    SonivexInstrumentRackProcessor* instrumentRack = nullptr; // Owned by graph.
     std::atomic<float>* masterGainDb = nullptr;
 
     std::atomic<float>* mixauraEnabled = nullptr;

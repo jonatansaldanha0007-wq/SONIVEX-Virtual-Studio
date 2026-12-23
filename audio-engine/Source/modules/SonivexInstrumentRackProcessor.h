@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include <array>
 #include <cstdint>
+#include "SonivexSamplePlayer.h"
 
 class SonivexInstrumentRackProcessor final : public juce::AudioProcessor
 {
@@ -12,6 +13,8 @@ public:
     void releaseResources() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override;
+    // Load only while audio processing is suspended.
+    bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
 
     juce::AudioProcessorEditor* createEditor() override { return nullptr; }
     bool hasEditor() const override { return false; }
@@ -61,6 +64,7 @@ private:
     float releaseCoefficient = 0.0f;
     int currentProgram = 0;
     uint32_t noiseState = 0x12345678u;
+    sonivex::SonivexSamplePlayer samplePlayer;
 
     void handleMidi(const juce::MidiMessage& message) noexcept;
     void noteOn(int channel, int note, float velocity) noexcept;

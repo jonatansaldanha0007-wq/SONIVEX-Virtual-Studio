@@ -101,7 +101,8 @@ void SONIVEXAudioProcessor::buildGraph(double sampleRate, int samplesPerBlock)
     auto audioOutput = graph->addNode(std::make_unique<IO>(IO::audioOutputNode));
     auto midiInput = graph->addNode(std::make_unique<IO>(IO::midiInputNode));
     auto rack = graph->addNode(std::make_unique<SonivexInstrumentRackProcessor>());
-    if (!audioInput || !audioOutput || !midiInput || !rack) { graph.reset(); return; }
+    if (!audioInput || !audioOutput || !midiInput || !rack) { instrumentRack = nullptr; graph.reset(); return; }
+    instrumentRack = dynamic_cast<SonivexInstrumentRackProcessor*>(rack->getProcessor());
     for (int channel = 0; channel < 2; ++channel)
     {
         graph->addConnection({{audioInput->nodeID, channel}, {audioOutput->nodeID, channel}});
@@ -109,6 +110,15 @@ void SONIVEXAudioProcessor::buildGraph(double sampleRate, int samplesPerBlock)
     }
     graph->addConnection({{midiInput->nodeID, juce::AudioProcessorGraph::midiChannelIndex},
                           {rack->nodeID, juce::AudioProcessorGraph::midiChannelIndex}});
+}
+
+bool SONIVEXAudioProcessor::loadSfzInstrument(const juce::File& sfzFile, juce::String& error)
+{
+    suspendProcessing(true);
+    const bool loaded = instrumentRack != nullptr && instrumentRack->loadSfzInstrument(sfzFile, error);
+    if (instrumentRack == nullptr) error = "SONIVEX instrument rack is not available.";
+    suspendProcessing(false);
+    return loaded;
 }
 
 void SONIVEXAudioProcessor::handleAsyncUpdate()
