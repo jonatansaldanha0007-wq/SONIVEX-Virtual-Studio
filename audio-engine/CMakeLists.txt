@@ -87,6 +87,7 @@ if(SONIVEX_BUILD_TESTS)
     target_link_libraries(SONIVEX_AudioEngineTests PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
+        mixaura_engine
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags
     )
