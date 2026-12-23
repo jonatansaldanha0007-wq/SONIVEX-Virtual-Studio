@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "modules/SonivexSynthProcessor.h"
 #include "modules/SonivexInstrumentRackProcessor.h"
+#include "PluginEditor.h"
 
 SONIVEXAudioProcessor::SONIVEXAudioProcessor()
     : AudioProcessor(BusesProperties()
@@ -114,10 +115,11 @@ void SONIVEXAudioProcessor::buildGraph(double sampleRate, int samplesPerBlock)
 
 bool SONIVEXAudioProcessor::loadSfzInstrument(const juce::File& sfzFile, juce::String& error)
 {
+    const bool wasSuspended = isSuspended();
     suspendProcessing(true);
     const bool loaded = instrumentRack != nullptr && instrumentRack->loadSfzInstrument(sfzFile, error);
     if (instrumentRack == nullptr) error = "SONIVEX instrument rack is not available.";
-    suspendProcessing(false);
+    if (!wasSuspended) suspendProcessing(false);
     return loaded;
 }
 
@@ -201,7 +203,7 @@ void SONIVEXAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
 
 juce::AudioProcessorEditor* SONIVEXAudioProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new SONIVEXAudioProcessorEditor(*this);
 }
 void SONIVEXAudioProcessor::getStateInformation(juce::MemoryBlock& destination)
 {

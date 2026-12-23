@@ -35,6 +35,8 @@ juce_generate_juce_header(SONIVEX_Studio)
 target_sources(SONIVEX_Studio PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginProcessor.h
+    Source/PluginEditor.cpp
+    Source/PluginEditor.h
     Source/modules/SonivexSynthProcessor.cpp
     Source/modules/SonivexSynthProcessor.h
     Source/modules/SonivexInstrumentRackProcessor.cpp
