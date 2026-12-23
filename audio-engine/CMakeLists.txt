@@ -80,7 +80,7 @@ if(SONIVEX_BUILD_TESTS)
     target_include_directories(SONIVEX_AudioEngineTests PRIVATE Source Source/modules)
     target_compile_definitions(SONIVEX_AudioEngineTests PRIVATE JUCE_UNIT_TESTS=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(SONIVEX_AudioEngineTests PRIVATE
-        juce::juce_audio_utils juce::juce_dsp mixaura_engine
+        juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp mixaura_engine
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags
     )
     add_test(NAME SONIVEX_AudioEngineTests COMMAND $<TARGET_FILE:SONIVEX_AudioEngineTests>)
