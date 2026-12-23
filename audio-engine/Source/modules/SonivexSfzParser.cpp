@@ -1,5 +1,7 @@
 #include "SonivexSfzParser.h"
-#include <cmath>\n#include <cerrno>\n#include <cstdlib>
+#include <cmath>
+#include <cerrno>
+#include <cstdlib>
 
 namespace
 {
