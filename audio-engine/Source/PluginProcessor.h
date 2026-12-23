@@ -4,6 +4,7 @@
 #include "modules/mixaura/TuneEngine.h"
 #include <array>
 #include <memory>
+#include <juce_dsp/juce_dsp.h>
 
 class SonivexInstrumentRackProcessor;
 
@@ -41,12 +42,17 @@ public:
 
     // Safely loads an SFZ while plugin processing is suspended.
     bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
+    juce::String getLoadedSfzPath() const { return loadedSfzPath; }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     std::unique_ptr<juce::AudioProcessorGraph> graph;
     SonivexInstrumentRackProcessor* instrumentRack = nullptr; // Owned by graph.
     std::atomic<float>* masterGainDb = nullptr;
+    std::atomic<float>* masterReverbWet = nullptr;
+    std::atomic<float>* masterStereoWidth = nullptr;
+    juce::dsp::Reverb masterReverb;
+    juce::String loadedSfzPath, pendingSfzPath;
 
     std::atomic<float>* mixauraEnabled = nullptr;
     std::atomic<float>* mixauraBypass = nullptr;

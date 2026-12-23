@@ -10,7 +10,8 @@ SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& 
     loadSfzButton.onClick = [this] { chooseSfzFile(); };
     addAndMakeVisible(loadSfzButton);
 
-    statusLabel.setText("No SFZ instrument loaded", juce::dontSendNotification);
+    const auto loadedPath = audioProcessor.getLoadedSfzPath();
+    statusLabel.setText(loadedPath.isNotEmpty() ? "Loaded: " + juce::File(loadedPath).getFileName() : "No SFZ instrument loaded", juce::dontSendNotification);
     statusLabel.setColour(juce::Label::textColourId, juce::Colours::lightgrey);
     statusLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(statusLabel);

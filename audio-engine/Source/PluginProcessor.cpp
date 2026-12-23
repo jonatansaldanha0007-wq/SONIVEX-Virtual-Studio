@@ -10,6 +10,8 @@ SONIVEXAudioProcessor::SONIVEXAudioProcessor()
       parameters(*this, nullptr, "SONIVEXState", createParameterLayout())
 {
     masterGainDb = parameters.getRawParameterValue("master_gain_db");
+    masterReverbWet = parameters.getRawParameterValue("master_reverb_wet");
+    masterStereoWidth = parameters.getRawParameterValue("master_stereo_width");
     mixauraEnabled = parameters.getRawParameterValue("mixaura_enabled");
     mixauraBypass = parameters.getRawParameterValue("mixaura_bypass");
     mixauraKey = parameters.getRawParameterValue("mixaura_key");
@@ -37,6 +39,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout SONIVEXAudioProcessor::creat
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_gain_db", 1}, "Master Gain",
         juce::NormalisableRange<float>{-60.0f, 6.0f, 0.1f}, -6.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_reverb_wet", 1}, "Master Reverb Wet", juce::NormalisableRange<float>{0.0f, 100.0f, 0.1f}, 0.0f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_stereo_width", 1}, "Master Stereo Width", juce::NormalisableRange<float>{0.0f, 200.0f, 0.1f}, 100.0f));
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixaura_enabled", 1}, "MixAura AT 007 Enabled", false));
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixaura_bypass", 1}, "MixAura AT 007 Bypass", false));
 
@@ -86,6 +90,20 @@ void SONIVEXAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
     latencyReady.store(lastMixauraEnabled, std::memory_order_release);
     buildGraph(sampleRate, samplesPerBlock);
     if (graph) graph->prepareToPlay(sampleRate, samplesPerBlock);
+    juce::dsp::ProcessSpec reverbSpec;
+    reverbSpec.sampleRate = sampleRate;
+    reverbSpec.maximumBlockSize = static_cast<juce::uint32>(juce::jmax(1, samplesPerBlock));
+    reverbSpec.numChannels = 2;
+    masterReverb.reset();
+    masterReverb.prepare(reverbSpec);
+    if (pendingSfzPath.isNotEmpty())
+    {
+        juce::String ignoredError;
+        const juce::File pendingFile(pendingSfzPath);
+        if (instrumentRack != nullptr && pendingFile.existsAsFile() && instrumentRack->loadSfzInstrument(pendingFile, ignoredError))
+            loadedSfzPath = pendingSfzPath;
+        pendingSfzPath.clear();
+    }
 }
 
 void SONIVEXAudioProcessor::releaseResources()
@@ -119,6 +137,7 @@ bool SONIVEXAudioProcessor::loadSfzInstrument(const juce::File& sfzFile, juce::S
     suspendProcessing(true);
     const bool loaded = instrumentRack != nullptr && instrumentRack->loadSfzInstrument(sfzFile, error);
     if (instrumentRack == nullptr) error = "SONIVEX instrument rack is not available.";
+    if (loaded) loadedSfzPath = sfzFile.getFullPathName();
     if (!wasSuspended) suspendProcessing(false);
     return loaded;
 }
@@ -191,6 +210,27 @@ void SONIVEXAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         }
     }
     if (graph) graph->processBlock(buffer, midi); else buffer.clear();
+    // Master bus: stereo width and reverb use preallocated DSP state.
+    const float width = masterStereoWidth != nullptr ? juce::jlimit(0.0f, 2.0f, masterStereoWidth->load(std::memory_order_relaxed) * 0.01f) : 1.0f;
+    if (buffer.getNumChannels() >= 2 && std::abs(width - 1.0f) > 0.0001f)
+    {
+        auto* left = buffer.getWritePointer(0);
+        auto* right = buffer.getWritePointer(1);
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+        {
+            const float mid = 0.5f * (left[i] + right[i]);
+            const float side = 0.5f * (left[i] - right[i]) * width;
+            left[i] = mid + side; right[i] = mid - side;
+        }
+    }
+    juce::dsp::Reverb::Parameters reverbParams;
+    reverbParams.roomSize = 0.55f; reverbParams.damping = 0.45f;
+    reverbParams.wetLevel = (masterReverbWet != nullptr ? masterReverbWet->load(std::memory_order_relaxed) : 0.0f) * 0.01f;
+    reverbParams.dryLevel = 1.0f; reverbParams.width = 1.0f; reverbParams.freezeMode = 0.0f;
+    masterReverb.setParameters(reverbParams);
+    if (reverbParams.wetLevel > 0.0001f && buffer.getNumChannels() >= 2)
+        masterReverb.process(buffer.getWritePointer(0), buffer.getWritePointer(1), buffer.getNumSamples());
+
     const float gainDb = masterGainDb != nullptr ? masterGainDb->load(std::memory_order_relaxed) : -6.0f;
     masterGainLinear.setTargetValue(juce::Decibels::decibelsToGain(gainDb));
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
@@ -208,12 +248,26 @@ juce::AudioProcessorEditor* SONIVEXAudioProcessor::createEditor()
 void SONIVEXAudioProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
     auto state = parameters.copyState();
+    state.setProperty("sonivex_sfz_path", loadedSfzPath, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, destination);
 }
 void SONIVEXAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
         if (xml->hasTagName(parameters.state.getType()))
-            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+            {
+            auto restored = juce::ValueTree::fromXml(*xml);
+            pendingSfzPath = restored.getProperty("sonivex_sfz_path").toString();
+            parameters.replaceState(restored);
+            if (graph != nullptr && pendingSfzPath.isNotEmpty())
+            {
+                const juce::File restoredFile(pendingSfzPath);
+                if (restoredFile.existsAsFile())
+                {
+                    juce::String ignoredError;
+                    loadSfzInstrument(restoredFile, ignoredError);
+                }
+            }
+        }
 }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SONIVEXAudioProcessor(); }

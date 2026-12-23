@@ -137,6 +137,13 @@ public:
   const auto sfz=folder.getChildFile("test.sfz");expect(sfz.replaceWithText("<region> sample=tone.wav key=69 pitch_keycenter=69 ampeg_attack=0.001 ampeg_release=0.02"));
   sonivex::SonivexSamplePlayer player;juce::String error;const bool loaded=player.loadSfzFile(sfz,error);expect(loaded,error);
   expectEquals(player.getNumRegions(),1);expectEquals(player.getNumLoadedSamples(),1);
+  beginTest("A failed SFZ replacement preserves the previous playable instrument");
+  const auto invalidSfz = folder.getChildFile("invalid.sfz");
+  expect(invalidSfz.replaceWithText("<region> sample=missing.wav key=69"));
+  juce::String replacementError;
+  expect(!player.loadSfzFile(invalidSfz, replacementError));
+  expectEquals(player.getNumRegions(), 1);
+  expectEquals(player.getNumLoadedSamples(), 1);
   if(loaded){player.prepareToPlay(48000.0);juce::AudioBuffer<float> output(2,512);juce::MidiBuffer midi;midi.addEvent(juce::MidiMessage::noteOn(1,69,0.9f),0);player.processBlock(output,midi);
    float peak=0.0f;bool finite=true;for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i){const float x=output.getSample(ch,i);peak=juce::jmax(peak,std::abs(x));finite=finite&&std::isfinite(x);}expect(finite);expect(peak>0.001f);
    midi.clear();midi.addEvent(juce::MidiMessage::noteOff(1,69),0);player.processBlock(output,midi);}
