@@ -48,6 +48,7 @@ private:
         double frequency = 0.0;
         float envelope = 0.0f;
         float noise = 0.0f;
+        float decayCoefficient = 0.0f;
         bool active = false;
     };
 
@@ -67,7 +68,8 @@ private:
     void drumOn(int note, float velocity) noexcept;
     void render(juce::AudioBuffer<float>& buffer, int start, int count) noexcept;
     float nextNoise() noexcept;
-    float oscillator(double phase, Patch patch) const noexcept;
+    float oscillator(double phase, Patch patch, double increment) const noexcept;
+    static float polyBlep(float phase, float increment) noexcept;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SonivexInstrumentRackProcessor)
 };
