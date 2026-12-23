@@ -12,7 +12,7 @@
 - [ ] Verify controller mappings on actual hardware
 
 ## Phase 2 — modular JUCE audio-engine foundation
-Status: implementation started on `feature/audio-engine-foundation`; Windows build and smoke-test workflow is still running.
+Status: implementation is on `feature/audio-engine-foundation`. The original JUCE/VST3 foundation passed Windows compilation and its initial smoke test; the new build including MixAura DSP is being validated.
 
 - [x] Create a JUCE 7.0.12 / C++17 CMake project.
 - [x] Add SONIVEX VST3 processor shell with stereo audio I/O and MIDI input.
@@ -20,8 +20,12 @@ Status: implementation started on `feature/audio-engine-foundation`; Windows bui
 - [x] Add initial fixed-pool 16-voice sine synth for routing and MIDI validation.
 - [x] Add persistent master-gain parameter with smoothed output gain.
 - [x] Add initial JUCE synth smoke test and Windows build workflow.
-- [ ] Pass Windows VST3 compilation and automated audio-engine tests.
-- [ ] Produce and inspect the downloadable VST3 artifact.
+- [x] Pass the initial Windows VST3 compilation and automated audio-engine smoke test (before MixAura integration).
+- [x] Produce the initial Windows x64 VST3 artifact.
+- [x] Vendor the latest MixAura DSP engine and connect it to the SONIVEX stereo input path.
+- [x] Expose the first set of MixAura parameters in the SONIVEX host parameter state.
+- [ ] Pass Windows VST3 compilation and automated tests after the MixAura integration.
+- [ ] Produce and inspect the updated combined VST3 artifact.
 - [ ] Add sample-based piano using licensed sample assets.
 - [ ] Add additional synthesizer and drum modules.
 - [ ] Add MIDI melody / step sequencer with host tempo synchronization.
@@ -29,11 +33,18 @@ Status: implementation started on `feature/audio-engine-foundation`; Windows bui
 - [ ] Add meters, bypass, module enable/disable, and state recall tests.
 
 ## Phase 3 — source-level MixAura integration
+- [x] Locate and audit the latest AT007 source in `jonatansaldanha0007-wq/s_tune`.
+- [x] Pin and vendor DSP from upstream commit `3037b6e4fe5abe6f1f069544a3f38271053e724f`.
+- [x] Compile the DSP as a separate static library and connect it to the SONIVEX audio path.
+- [x] Add initial host controls for key, scale, note mask, retune, amount, Flex Tune, Humanize, Natural Vibrato, Tracking, Natural/Hard mode and LIVE/STUDIO quality.
+- [ ] Expose the 50 factory presets and the complete Auto-Key detection/confirmation workflow in the SONIVEX UI.
+- [ ] Compare original and integrated output and state restoration.
 - [ ] Extract and audit the original AT007 source archive.
 - [ ] Recover the missing `RoarPlayer.h/.cpp` dependency in the MixAura Vocal source package or obtain the complete original source.
 - [ ] Confirm ownership, source licences, third-party asset licences, and redistribution rights.
 - [ ] Build the original plugins independently before extracting any internal processor modules.
-- [ ] Integrate MixAura processors without changing DSP, parameter IDs, presets, automation, or saved state.
+- [x] Integrate the upstream DSP without editing the original `s_tune` repository; record exact source provenance.
+- [ ] Complete the full UI/preset/Auto-Key parity and verify parameter automation/state behavior.
 - [ ] Compare original and integrated output and state restoration.
 
 ## Phase 4 — Godot / FL Studio integration
