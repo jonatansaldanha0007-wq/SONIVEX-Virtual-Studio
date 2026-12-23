@@ -24,6 +24,8 @@ Implementation is on `feature/audio-engine-foundation`; all changes remain off `
 - [x] Automated smoke tests added for instrument rack and drum MIDI
 - [ ] Pass Windows VST3 compilation and automated tests after latest changes
 - [ ] Produce and inspect updated VST3 artifact
+- [x] Add first SFZ parser foundation (region mapping, velocity/key ranges, root key, loops and amp envelope metadata)
+- [ ] Add background sample decoding and real-time-safe sample voice playback
 - [ ] Add licensed sample-based acoustic piano and sampled drum kits
 - [ ] Add instrument UI, patch browser and per-instrument controls
 - [ ] Add MIDI melody / step sequencer with host tempo synchronization
