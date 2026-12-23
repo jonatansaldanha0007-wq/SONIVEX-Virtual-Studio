@@ -1,0 +1,30 @@
+name: Build SONIVEX Audio Engine
+
+on:
+  push:
+    branches: [main, feature/audio-engine-foundation]
+    paths:
+      - "audio-engine/**"
+      - ".github/workflows/build-audio-engine.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "audio-engine/**"
+      - ".github/workflows/build-audio-engine.yml"
+  workflow_dispatch:
+
+jobs:
+  windows-vst3:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S audio-engine -B build-audio -A x64 -DSONIVEX_BUILD_TESTS=ON
+
+      - name: Build VST3 and tests
+        run: cmake --build build-audio --config Release --parallel 2
+
+      - name: Run audio-engine smoke tests
+        run: ctest --test-dir build-audio -C Release --output-on-failure
