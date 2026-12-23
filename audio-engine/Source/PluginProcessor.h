@@ -51,6 +51,7 @@ private:
     std::atomic<float>* masterGainDb = nullptr;
     std::atomic<float>* masterReverbWet = nullptr;
     std::atomic<float>* masterStereoWidth = nullptr;
+    std::array<std::atomic<float>*, 3> mixerGain {}, mixerPan {}, mixerMute {}, mixerSolo {};
     juce::dsp::Reverb masterReverb;
     juce::String loadedSfzPath, pendingSfzPath;
 

@@ -15,6 +15,11 @@ public:
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override;
     // Load only while audio processing is suspended.
     bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
+    static constexpr size_t mixerChannelCount = 3;
+    void setMixerParameters(const std::array<std::atomic<float>*, mixerChannelCount>& gain,
+                            const std::array<std::atomic<float>*, mixerChannelCount>& pan,
+                            const std::array<std::atomic<float>*, mixerChannelCount>& mute,
+                            const std::array<std::atomic<float>*, mixerChannelCount>& solo);
 
     juce::AudioProcessorEditor* createEditor() override { return nullptr; }
     bool hasEditor() const override { return false; }
@@ -65,12 +70,16 @@ private:
     int currentProgram = 0;
     uint32_t noiseState = 0x12345678u;
     sonivex::SonivexSamplePlayer samplePlayer;
+    juce::AudioBuffer<float> synthBuffer, drumBuffer, sampleBuffer;
+    std::array<std::atomic<float>*, mixerChannelCount> mixerGain {}, mixerPan {}, mixerMute {}, mixerSolo {};
+    std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, mixerChannelCount> smoothedGain;
+    void applyMixerAndSum(juce::AudioBuffer<float>& output) noexcept;
 
     void handleMidi(const juce::MidiMessage& message) noexcept;
     void noteOn(int channel, int note, float velocity) noexcept;
     void noteOff(int channel, int note) noexcept;
     void drumOn(int note, float velocity) noexcept;
-    void render(juce::AudioBuffer<float>& buffer, int start, int count) noexcept;
+    void render(juce::AudioBuffer<float>& synth, juce::AudioBuffer<float>& drum, int start, int count) noexcept;
     float nextNoise() noexcept;
     float oscillator(double phase, Patch patch, double increment) const noexcept;
     static float polyBlep(float phase, float increment) noexcept;
