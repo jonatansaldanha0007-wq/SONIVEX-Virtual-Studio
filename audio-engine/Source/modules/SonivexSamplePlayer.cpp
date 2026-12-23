@@ -45,7 +45,7 @@ void SonivexSamplePlayer::processBlock(juce::AudioBuffer<float>& output,juce::Mi
 void SonivexSamplePlayer::handleMidi(const juce::MidiMessage& m) noexcept {
  if(m.isNoteOn())startVoice(m.getChannel(),m.getNoteNumber(),m.getFloatVelocity());
  else if(m.isNoteOff())stopVoice(m.getChannel(),m.getNoteNumber());
- else if(m.isAllNotesOff()||m.isAllSoundOff())for(auto& v:voices)if(v.active)v.releasing=true;
+ else if(m.isAllNotesOff()||m.isAllSoundOff()){const int channel=m.getChannel();for(auto& v:voices)if(v.active&&(channel==0||v.channel==channel))v.releasing=true;}
 }
 void SonivexSamplePlayer::startVoice(int channel,int note,float velocity) noexcept {
  int selected=-1;

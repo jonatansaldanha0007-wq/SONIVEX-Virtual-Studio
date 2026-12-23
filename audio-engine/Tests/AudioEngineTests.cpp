@@ -181,6 +181,29 @@ public:
   if(loaded){player.prepareToPlay(48000.0);juce::AudioBuffer<float> output(2,512);juce::MidiBuffer midi;midi.addEvent(juce::MidiMessage::noteOn(1,69,0.9f),0);player.processBlock(output,midi);
    float peak=0.0f;bool finite=true;for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i){const float x=output.getSample(ch,i);peak=juce::jmax(peak,std::abs(x));finite=finite&&std::isfinite(x);}expect(finite);expect(peak>0.001f);
    midi.clear();midi.addEvent(juce::MidiMessage::noteOff(1,69),0);player.processBlock(output,midi);}
+  beginTest("All Notes Off on one MIDI channel does not release SFZ voices on other channels");
+  const auto channelSfz=folder.getChildFile("channel-routing.sfz");
+  expect(channelSfz.replaceWithText("<region> sample=tone.wav key=69 pitch_keycenter=69 ampeg_attack=0.001 ampeg_release=0.001"));
+  sonivex::SonivexSamplePlayer mixedPlayer, channelTwoPlayer;
+  juce::String channelError;
+  expect(mixedPlayer.loadSfzFile(channelSfz,channelError),channelError);
+  expect(channelTwoPlayer.loadSfzFile(channelSfz,channelError),channelError);
+  mixedPlayer.prepareToPlay(48000.0); channelTwoPlayer.prepareToPlay(48000.0);
+  juce::AudioBuffer<float> mixedBlock(2,512), channelTwoBlock(2,512);
+  juce::MidiBuffer mixedStart, channelTwoStart;
+  mixedStart.addEvent(juce::MidiMessage::noteOn(1,69,0.8f),0);
+  mixedStart.addEvent(juce::MidiMessage::noteOn(2,69,0.8f),0);
+  channelTwoStart.addEvent(juce::MidiMessage::noteOn(2,69,0.8f),0);
+  mixedPlayer.processBlock(mixedBlock,mixedStart);
+  channelTwoPlayer.processBlock(channelTwoBlock,channelTwoStart);
+  juce::MidiBuffer stopChannelOne;
+  stopChannelOne.addEvent(juce::MidiMessage::allNotesOff(1),0);
+  mixedPlayer.processBlock(mixedBlock,stopChannelOne);
+  channelTwoPlayer.processBlock(channelTwoBlock,channelTwoStart = juce::MidiBuffer{});
+  float channelDifference=0.0f;
+  for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i)
+   channelDifference=juce::jmax(channelDifference,std::abs(mixedBlock.getSample(ch,i)-channelTwoBlock.getSample(ch,i)));
+  expect(channelDifference<0.0001f,"Channel 2 SFZ voice must continue identically after channel 1 All Notes Off.");
   folder.deleteRecursively();
   beginTest("Rack loads an SFZ instrument and renders its samples");
   const auto rackFolder=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("SONIVEX_Rack_Sampler_Test");
