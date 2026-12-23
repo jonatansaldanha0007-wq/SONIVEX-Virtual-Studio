@@ -34,7 +34,7 @@ This is an initial engineering foundation. It is not yet a finished piano/sample
 3. Run the main scene (F6/F5).
 
 ### Audio engine
-Use Visual Studio 2022 with the **Desktop development with C++** workload, CMake 3.22+, Git, and internet access for the pinned JUCE source checkout.
+Use Visual Studio 2022 with the **Desktop development with C++** workload, CMake 3.22+, Git, and internet access for the pinned JUCE source checkout. Review the version-specific licensing gate in [docs/JUCE-LICENSING.md](docs/JUCE-LICENSING.md) before distribution.
 
 From the repository root:
 
