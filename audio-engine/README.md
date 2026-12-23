@@ -7,7 +7,7 @@ JUCE 7.0.12 / C++17 / VST3 foundation for the SONIVEX Virtual Studio.
 - Visual Studio 2022 with Desktop development with C++.
 - CMake 3.22 or newer.
 - Git and internet access for JUCE FetchContent.
-- A valid JUCE licence path for the intended distribution model; see ../../docs/JUCE-LICENSING.md.
+- A JUCE 7 licence tier appropriate to the intended distribution; see [../../docs/JUCE-LICENSING.md](../../docs/JUCE-LICENSING.md).
 
 ## Build
 
