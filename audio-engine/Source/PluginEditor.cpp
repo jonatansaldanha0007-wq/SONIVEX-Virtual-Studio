@@ -1,11 +1,63 @@
 #include "PluginEditor.h"
 
+SONIVEXAudioProcessorEditor::MixerStrip::MixerStrip(
+    juce::AudioProcessorValueTreeState& state, int channel, const juce::String& channelName)
+{
+    const auto suffix = juce::String(channel);
+    title.setText(channelName, juce::dontSendNotification);
+    title.setJustificationType(juce::Justification::centred);
+    title.setColour(juce::Label::textColourId, juce::Colour(0xfff1f5f9));
+    title.setFont(juce::Font(16.0f, juce::Font::bold));
+    addAndMakeVisible(title);
+
+    gain.setSliderStyle(juce::Slider::LinearVertical);
+    gain.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 76, 22);
+    gain.setTextValueSuffix(" %");
+    gain.setColour(juce::Slider::trackColourId, juce::Colour(0xff42c7a5));
+    gain.setColour(juce::Slider::thumbColourId, juce::Colour(0xffe5f3ef));
+    addAndMakeVisible(gain);
+    gainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+        state, "mixer_gain_" + suffix, gain);
+
+    pan.setSliderStyle(juce::Slider::LinearHorizontal);
+    pan.setTextBoxStyle(juce::Slider::TextBoxRight, false, 54, 20);
+    pan.setTextValueSuffix(" %");
+    addAndMakeVisible(pan);
+    panAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+        state, "mixer_pan_" + suffix, pan);
+
+    mute.setButtonText("MUTE");
+    solo.setButtonText("SOLO");
+    mute.setColour(juce::ToggleButton::tickColourId, juce::Colour(0xffe5a34b));
+    solo.setColour(juce::ToggleButton::tickColourId, juce::Colour(0xff42c7a5));
+    addAndMakeVisible(mute);
+    addAndMakeVisible(solo);
+    muteAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        state, "mixer_mute_" + suffix, mute);
+    soloAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        state, "mixer_solo_" + suffix, solo);
+}
+
+void SONIVEXAudioProcessorEditor::MixerStrip::resized()
+{
+    auto area = getLocalBounds().reduced(10);
+    title.setBounds(area.removeFromTop(28));
+    auto controls = area.removeFromTop(174);
+    gain.setBounds(controls.removeFromLeft(76).withSizeKeepingCentre(76, 170));
+    controls.removeFromLeft(8);
+    pan.setBounds(controls.removeFromTop(42));
+    controls.removeFromTop(8);
+    auto buttons = controls.removeFromTop(30);
+    mute.setBounds(buttons.removeFromLeft(buttons.getWidth() / 2).reduced(2, 0));
+    solo.setBounds(buttons.reduced(2, 0));
+}
+
 SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(720, 760);
+    setSize(900, 900);
     setResizable(true, true);
-    setResizeLimits(560, 520, 1100, 1100);
+    setResizeLimits(680, 650, 1200, 1400);
 
     loadSfzButton.onClick = [this] { chooseSfzFile(); };
     addAndMakeVisible(loadSfzButton);
@@ -16,8 +68,29 @@ SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& 
     statusLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(statusLabel);
 
+    mixerHeading.setText("MIXER CHANNELS", juce::dontSendNotification);
+    mixerHeading.setColour(juce::Label::textColourId, juce::Colour(0xff42c7a5));
+    mixerHeading.setFont(juce::Font(15.0f, juce::Font::bold));
+    addAndMakeVisible(mixerHeading);
+
+    const std::array<juce::String, 3> names { "SYNTH", "DRUMS", "SFZ" };
+    for (int i = 0; i < 3; ++i)
+    {
+        mixerStrips[(size_t)i] = std::make_unique<MixerStrip>(audioProcessor.parameters, i, names[(size_t)i]);
+        mixerStrips[(size_t)i]->setColour(juce::GroupComponent::outlineColourId, juce::Colour(0xff34404d));
+        addAndMakeVisible(*mixerStrips[(size_t)i]);
+    }
+
+    advancedHeading.setText("ADVANCED PARAMETERS", juce::dontSendNotification);
+    advancedHeading.setColour(juce::Label::textColourId, juce::Colour(0xff9aa8b7));
+    advancedHeading.setFont(juce::Font(13.0f, juce::Font::bold));
+    addAndMakeVisible(advancedHeading);
+
     parameterEditor = std::make_unique<juce::GenericAudioProcessorEditor>(audioProcessor);
-    addAndMakeVisible(*parameterEditor);
+    parameterViewport.setViewedComponent(parameterEditor.get(), false);
+    parameterViewport.setScrollBarsShown(true, false);
+    parameterViewport.setColour(juce::ScrollBar::thumbColourId, juce::Colour(0xff536273));
+    addAndMakeVisible(parameterViewport);
 }
 
 void SONIVEXAudioProcessorEditor::chooseSfzFile()
@@ -51,6 +124,9 @@ void SONIVEXAudioProcessorEditor::paint(juce::Graphics& graphics)
     graphics.setColour(juce::Colour(0xffe5e9f0));
     graphics.setFont(juce::Font(19.0f, juce::Font::bold));
     graphics.drawText("SONIVEX VIRTUAL STUDIO", 16, 8, getWidth() - 32, 28, juce::Justification::centredLeft);
+
+    graphics.setColour(juce::Colour(0xff202a35));
+    graphics.fillRoundedRectangle(16.0f, 118.0f, (float)getWidth() - 32.0f, 224.0f, 10.0f);
 }
 
 void SONIVEXAudioProcessorEditor::resized()
@@ -58,6 +134,15 @@ void SONIVEXAudioProcessorEditor::resized()
     const int margin = 16;
     loadSfzButton.setBounds(margin, 42, 190, 34);
     statusLabel.setBounds(220, 42, getWidth() - 220 - margin, 34);
+    mixerHeading.setBounds(margin, 84, getWidth() - margin * 2, 26);
+
+    const int gap = 12;
+    const int stripWidth = (getWidth() - margin * 2 - gap * 2) / 3;
+    for (int i = 0; i < 3; ++i)
+        mixerStrips[(size_t)i]->setBounds(margin + i * (stripWidth + gap), 118, stripWidth, 224);
+
+    advancedHeading.setBounds(margin, 354, getWidth() - margin * 2, 24);
+    parameterViewport.setBounds(margin, 380, getWidth() - margin * 2, getHeight() - 396);
     if (parameterEditor != nullptr)
-        parameterEditor->setBounds(margin, 88, getWidth() - margin * 2, getHeight() - 104);
+        parameterEditor->setBounds(0, 0, parameterViewport.getWidth() - 18, 1100);
 }
