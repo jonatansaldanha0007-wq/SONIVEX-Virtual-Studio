@@ -1,9 +1,11 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "modules/mixaura/TuneEngine.h"
+#include <array>
 #include <memory>
 
-class SONIVEXAudioProcessor final : public juce::AudioProcessor
+class SONIVEXAudioProcessor final : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
     SONIVEXAudioProcessor();
@@ -37,9 +39,31 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     std::unique_ptr<juce::AudioProcessorGraph> graph;
     std::atomic<float>* masterGainDb = nullptr;
+
+    std::atomic<float>* mixauraEnabled = nullptr;
+    std::atomic<float>* mixauraBypass = nullptr;
+    std::atomic<float>* mixauraKey = nullptr;
+    std::atomic<float>* mixauraScale = nullptr;
+    std::atomic<float>* mixauraRetune = nullptr;
+    std::atomic<float>* mixauraAmount = nullptr;
+    std::atomic<float>* mixauraFlex = nullptr;
+    std::atomic<float>* mixauraHumanize = nullptr;
+    std::atomic<float>* mixauraVibrato = nullptr;
+    std::atomic<float>* mixauraTracking = nullptr;
+    std::atomic<float>* mixauraMode = nullptr;
+    std::atomic<float>* mixauraQuality = nullptr;
+    std::array<std::atomic<float>*, 12> mixauraNotes {};
+
+    mixaura::TuneEngine mixauraEngine;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> masterGainLinear;
+    std::atomic<int> pendingLatencySamples { 0 };
+    std::atomic<bool> latencyReady { false };
+    int activeQuality = 0;
+    int64_t quietSamplesForQualitySwitch = 0;
+    bool lastMixauraEnabled = false;
 
     void buildGraph(double sampleRate, int samplesPerBlock);
+    void handleAsyncUpdate() override;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SONIVEXAudioProcessor)
 };
