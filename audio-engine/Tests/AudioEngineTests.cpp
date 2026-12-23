@@ -1,4 +1,5 @@
 #include <JuceHeader.h>
+#include <cmath>
 #include "modules/SonivexSynthProcessor.h"
 
 class SonivexSynthSmokeTest final : public juce::UnitTest
@@ -8,7 +9,7 @@ public:
 
     void runTest() override
     {
-        beginTest("MIDI note produces finite non-zero audio without dynamic voice allocation");
+        beginTest("MIDI note produces finite non-zero audio with fixed voice storage");
         SonivexSynthProcessor synth;
         synth.prepareToPlay(48000.0, 512);
 
@@ -42,6 +43,13 @@ static SonivexSynthSmokeTest sonivexSynthSmokeTest;
 int main()
 {
     juce::UnitTestRunner runner;
+    runner.setAssertOnFailure(false);
     runner.runAllTests();
-    return runner.get numResults() == 0 ? 1 : 0;
+
+    int failures = 0;
+    for (int i = 0; i < runner.getNumResults(); ++i)
+        if (const auto* result = runner.getResult(i))
+            failures += result->failures;
+
+    return failures == 0 ? 0 : 1;
 }
