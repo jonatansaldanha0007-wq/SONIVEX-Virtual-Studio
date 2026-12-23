@@ -32,3 +32,12 @@ jobs:
 
       - name: Run audio-engine smoke tests
         run: ctest --test-dir build-audio -C Release --output-on-failure
+
+      - name: Upload Windows VST3 artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SONIVEX-VST3-Windows-x64
+          path: build-audio/SONIVEX_Studio_artefacts/Release/VST3/SONIVEX Virtual Studio.vst3
+          if-no-files-found: error
+          retention-days: 14
