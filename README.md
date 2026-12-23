@@ -1,59 +1,76 @@
 # SONIVEX Virtual Studio
 
-A walkable 3D music-studio companion designed to evolve alongside FL Studio. The product identity is **SONIVEX**.
+A walkable 3D music-studio companion and modular audio-engine project. Product identity: **SONIVEX** only.
 
-## Current prototype
+## Project areas
 
-- Godot 4.3+ project; studio room generated from native 3D geometry.
-- Visible third-person avatar with a follow camera.
-- Keyboard movement, mouse look, jump, and initial gamepad movement/interact.
-- Five equipment stations: Mixer, Synth, Drums, Microphone/Recording, and SONIVEX MixAura AT 007.
-- Station equipment mockups, labels, interaction ray, and information HUD.
-- Optional loopback TCP/JSON bridge client scaffold (protocol v1).
-- GitHub Actions headless import and main-scene smoke check.
+- `/`: Godot 4.3+ 3D companion, avatar, stations, and control UI.
+- `audio-engine/`: JUCE 7.0.12 C++ VST3 foundation and audio-engine smoke tests.
+- `docs/`: architecture, IPC contract, implementation roadmap, source audit, and licensing gates.
 
-This is a prototype foundation. It is not yet a finished DAW, a full plugin host, or a live FL Studio control surface.
+## Current implementation status
 
-## Run on Windows
+### Godot companion
+- Procedural 3D room and visible third-person avatar.
+- Keyboard/mouse movement, jump, initial gamepad support.
+- Five equipment stations and interaction HUD.
+- Optional loopback TCP/JSON client (protocol v1).
 
-1. Install Godot 4.3 or newer (standard build, not .NET).
-2. Clone this repository:
-   `git clone https://github.com/jonatansaldanha0007-wq/SONIVEX-Virtual-Studio.git`
-3. Open the cloned folder in Godot, or run from PowerShell:
-   `godot --editor --path .`
-4. Press F6/F5 or use **Run Project**.
+### Audio engine — feature branch
+The `feature/audio-engine-foundation` branch currently contains:
+- SONIVEX VST3 plugin shell with stereo input/output and MIDI input.
+- Internal JUCE AudioProcessorGraph.
+- Stereo passthrough and a 16-voice basic sine synth.
+- Master gain parameter and state serialization.
+- First JUCE smoke test and Windows CI workflow.
 
-## Controls
+This is an initial engineering foundation. It is not yet a finished piano/sampler, melody generator, Auto-Tune, complete mixer, or tested FL Studio integration.
 
-| Input | Action |
-|---|---|
-| W/A/S/D or arrow keys | Walk |
-| Mouse | Look around |
-| Space / gamepad B | Jump |
-| E / gamepad A | Interact with the station in the crosshair |
-| Esc | Toggle mouse capture |
-| Left gamepad stick | Move |
+## Windows setup
 
-## Architecture
+### 3D companion
+1. Install Godot 4.3+ (standard desktop build).
+2. Clone the repository and open it in Godot.
+3. Run the main scene (F6/F5).
 
-- **Godot companion:** room, avatar, camera, navigation, station interaction, and visual UI.
-- **JUCE/C++ VST3:** audio processing and host automation inside the DAW; remains a separate codebase.
-- **Local IPC bridge:** versioned loopback-only communication between the companion and an authorized plugin endpoint.
-- **Future services:** optional collaboration, rooms, presence, and voice; never prerequisites for local use.
+### Audio engine
+Use Visual Studio 2022 with the **Desktop development with C++** workload, CMake 3.22+, Git, and internet access for the pinned JUCE source checkout.
 
-The real-time audio callback must remain isolated from rendering, networking, blocking I/O, and unnecessary allocations.
+From the repository root:
 
-## Integration status and limitations
+```powershell
+cmake -S audio-engine -B build-audio -A x64 -DSONIVEX_BUILD_TESTS=ON
+cmake --build build-audio --config Release --parallel 2
+ctest --test-dir build-audio -C Release --output-on-failure
+```
 
-The Godot bridge client and protocol contract exist, but the matching JUCE/VST3 server is not yet implemented. Station panels are currently informational mockups: no live audio routing, FL Studio control, parameter writes, plugin hosting, multiplayer, or voice chat is connected. The MixAura AT 007 remains a separate project; this repository reserves a station for a future authorized integration and must not duplicate its DSP or change its existing parameter IDs, presets, automation, or licensing.
+The VST3 output is generated under the CMake/JUCE artefacts directory. The exact path is reported by the build.
 
-Do not describe the project as FL Studio-integrated until the Windows bridge endpoint and real DAW behavior have been built and tested.
+## Audio architecture rules
 
-## Development checks
+- JUCE/C++ owns all real-time audio processing.
+- Godot owns 3D rendering and sends control/status messages only.
+- No network, file I/O, UI calls, blocking locks, or plugin discovery in the audio callback.
+- Use bounded DSP, preallocated buffers, fixed voice pools, and measured CPU/latency.
+- Do not claim zero CPU use or zero latency.
+- Keep original MixAura parameter IDs, presets, state, and DSP unchanged during integration.
+- External VST3 hosting is optional and must be validated in FL Studio before it is promised.
 
-- Open the project in Godot and run the main scene.
-- Confirm avatar movement, camera, jump, station targeting, HUD, and clean exit.
-- Check the **Actions** tab in GitHub for the headless import/smoke workflow.
-- Keep generated imports and local build output out of commits.
+## Source integration and licensing gates
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IPC-PROTOCOL.md](docs/IPC-PROTOCOL.md), [docs/BRIDGE-IMPLEMENTATION.md](docs/BRIDGE-IMPLEMENTATION.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
+The MixAura Vocal Studio repository contains an extracted JUCE source tree using JUCE 7.0.12, but its current extracted tree references a missing `RoarPlayer.h` and does not show a complete standalone source build. The AT007 repository currently stores ZIP archives; the archive source has not yet been extracted in this branch. Source ownership, dependencies, and redistribution permissions must be confirmed before copying code or binaries.
+
+JUCE is available under AGPLv3 or a commercial licence. Review [docs/JUCE-LICENSING.md](docs/JUCE-LICENSING.md) before distributing a closed-source commercial build.
+
+## Validation
+
+- Godot validation workflow: GitHub Actions.
+- Audio-engine validation workflow: Windows x64 CMake/VST3 build and JUCE smoke test.
+- FL Studio compatibility and live audio integration remain manual release gates.
+
+See:
+- [Audio-engine architecture](docs/AUDIO-ENGINE-ARCHITECTURE.md)
+- [Plugin source audit](docs/PLUGIN-SOURCE-AUDIT.md)
+- [JUCE licensing decision](docs/JUCE-LICENSING.md)
+- [IPC protocol](docs/IPC-PROTOCOL.md)
+- [Roadmap](docs/ROADMAP.md)
