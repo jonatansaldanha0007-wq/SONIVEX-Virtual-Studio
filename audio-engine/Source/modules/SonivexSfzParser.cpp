@@ -156,7 +156,8 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
             {
                 if (inRegion)
                 {
-                    Opcodes combined = group;
+                    Opcodes combined = global;
+                    combined.merge(group);
                     combined.merge(region);
                     applyRegion(combined, sfzFile, result, lineNumber);
                     region = {};
