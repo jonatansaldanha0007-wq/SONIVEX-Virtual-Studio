@@ -39,6 +39,8 @@ target_sources(SONIVEX_Studio PRIVATE
     Source/modules/SonivexSynthProcessor.h
     Source/modules/SonivexInstrumentRackProcessor.cpp
     Source/modules/SonivexInstrumentRackProcessor.h
+    Source/modules/SonivexSfzParser.cpp
+    Source/modules/SonivexSfzParser.h
 )
 
 add_library(mixaura_engine STATIC Source/modules/mixaura/TuneEngine.cpp)
@@ -68,6 +70,8 @@ if(SONIVEX_BUILD_TESTS)
         Source/modules/SonivexSynthProcessor.h
         Source/modules/SonivexInstrumentRackProcessor.cpp
         Source/modules/SonivexInstrumentRackProcessor.h
+        Source/modules/SonivexSfzParser.cpp
+        Source/modules/SonivexSfzParser.h
     )
     target_include_directories(SONIVEX_AudioEngineTests PRIVATE Source Source/modules)
     target_compile_definitions(SONIVEX_AudioEngineTests PRIVATE JUCE_UNIT_TESTS=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
