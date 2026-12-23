@@ -28,20 +28,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout SONIVEXAudioProcessor::creat
 
 bool SONIVEXAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
-    const auto input = layouts.getMainInputChannelSet();
-    const auto output = layouts.getMainOutputChannelSet();
-    return (input == juce::AudioChannelSet::stereo() || input == juce::AudioChannelSet::disabled())
-        && output == juce::AudioChannelSet::stereo();
+    return layouts.getMainInputChannelSet() == juce::AudioChannelSet::stereo()
+        && layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
 }
 
 void SONIVEXAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    buildGraph();
+    buildGraph(sampleRate, samplesPerBlock);
     if (graph)
-    {
-        graph->setPlayConfigDetails(getTotalNumInputChannels(), getTotalNumOutputChannels(), sampleRate, samplesPerBlock);
         graph->prepareToPlay(sampleRate, samplesPerBlock);
-    }
 }
 
 void SONIVEXAudioProcessor::releaseResources()
@@ -50,10 +45,10 @@ void SONIVEXAudioProcessor::releaseResources()
         graph->releaseResources();
 }
 
-void SONIVEXAudioProcessor::buildGraph()
+void SONIVEXAudioProcessor::buildGraph(double sampleRate, int samplesPerBlock)
 {
     graph = std::make_unique<juce::AudioProcessorGraph>();
-    graph->setPlayConfigDetails(getTotalNumInputChannels(), getTotalNumOutputChannels(), getSampleRate(), getBlockSize());
+    graph->setPlayConfigDetails(getTotalNumInputChannels(), getTotalNumOutputChannels(), sampleRate, samplesPerBlock);
 
     using IO = juce::AudioProcessorGraph::AudioGraphIOProcessor;
     auto audioInput = graph->addNode(std::make_unique<IO>(IO::audioInputNode));
@@ -62,7 +57,10 @@ void SONIVEXAudioProcessor::buildGraph()
     auto synth = graph->addNode(std::make_unique<SonivexSynthProcessor>());
 
     if (!audioInput || !audioOutput || !midiInput || !synth)
+    {
+        graph.reset();
         return;
+    }
 
     for (int channel = 0; channel < 2; ++channel)
     {
@@ -80,10 +78,11 @@ void SONIVEXAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     juce::ScopedNoDenormals noDenormals;
     if (graph)
         graph->processBlock(buffer, midi);
+    else
+        buffer.clear();
 
     const float gainDb = masterGainDb != nullptr ? masterGainDb->load(std::memory_order_relaxed) : -6.0f;
-    const float gain = juce::Decibels::decibelsToGain(gainDb);
-    buffer.applyGain(gain);
+    buffer.applyGain(juce::Decibels::decibelsToGain(gainDb));
 }
 
 juce::AudioProcessorEditor* SONIVEXAudioProcessor::createEditor()
