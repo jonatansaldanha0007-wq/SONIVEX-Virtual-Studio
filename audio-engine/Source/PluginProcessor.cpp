@@ -90,6 +90,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout SONIVEXAudioProcessor::creat
     return layout;
 }
 
+float SONIVEXAudioProcessor::getMixerMeterLevel(int channel) const noexcept
+{
+    return instrumentRack != nullptr ? instrumentRack->getMixerMeterLevel(channel) : 0.0f;
+}
+
 bool SONIVEXAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     return layouts.getMainInputChannelSet() == juce::AudioChannelSet::stereo()

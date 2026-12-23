@@ -43,7 +43,7 @@ public:
     // Safely loads an SFZ while plugin processing is suspended.
     bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
     juce::String getLoadedSfzPath() const { return loadedSfzPath; }
-    float getMixerMeterLevel(int channel) const noexcept { return instrumentRack != nullptr ? instrumentRack->getMixerMeterLevel(channel) : 0.0f; }
+    float getMixerMeterLevel(int channel) const noexcept;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
