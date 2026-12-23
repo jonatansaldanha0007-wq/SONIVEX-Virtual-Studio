@@ -3,6 +3,7 @@
 #include "modules/SonivexSynthProcessor.h"
 #include "modules/SonivexInstrumentRackProcessor.h"
 #include "modules/mixaura/TuneEngine.h"
+#include "modules/SonivexSfzParser.h"
 
 class SonivexSynthSmokeTest final : public juce::UnitTest
 {
@@ -89,6 +90,39 @@ public:
 };
 static MixauraEngineSmokeTest mixauraEngineSmokeTest;
 
+
+class SonivexSfzParserTest final : public juce::UnitTest
+{
+public:
+    SonivexSfzParserTest() : UnitTest("SONIVEX SFZ parser", "Audio Engine") {}
+    void runTest() override
+    {
+        beginTest("Parses regions, group inheritance, key/velocity ranges and envelope opcodes");
+        const juce::String sfz =
+            "<group> ampeg_attack=0.01 ampeg_release=0.4 volume=-2\n"
+            "<region> sample=piano/C4.wav lokey=48 hikey=60 pitch_keycenter=60 lovel=1 hivel=90 loop_mode=loop_continuous loop_start=100 loop_end=900\n"
+            "<region> sample=piano/C5.wav key=72 pitch_keycenter=72 pan=15";
+        const auto parsed = sonivex::SonivexSfzParser::parseText(sfz, juce::File("/instruments/test.sfz"));
+        expect(parsed.wasSuccessful());
+        expectEquals((int) parsed.regions.size(), 2);
+        if (parsed.regions.size() == 2)
+        {
+            expectEquals(parsed.regions[0].lowKey, 48);
+            expectEquals(parsed.regions[0].highKey, 60);
+            expectEquals(parsed.regions[0].rootKey, 60);
+            expectEquals(parsed.regions[0].highVelocity, 90);
+            expect(parsed.regions[0].loopEnabled);
+            expectEquals(parsed.regions[0].loopStart, 100);
+            expectWithinAbsoluteError(parsed.regions[0].attackSeconds, 0.01f, 0.0001f);
+            expectWithinAbsoluteError(parsed.regions[0].releaseSeconds, 0.4f, 0.0001f);
+            expectEquals(parsed.regions[1].lowKey, 72);
+            expectEquals(parsed.regions[1].highKey, 72);
+            expectWithinAbsoluteError(parsed.regions[1].pan, 15.0f, 0.001f);
+        }
+    }
+};
+static SonivexSfzParserTest sfzParserTest;
+
 int main()
 {
     juce::UnitTestRunner runner;
@@ -97,6 +131,7 @@ int main()
     tests.add(&sonivexSynthSmokeTest);
     tests.add(&instrumentRackTest);
     tests.add(&mixauraEngineSmokeTest);
+    tests.add(&sfzParserTest);
     runner.runTests(tests);
     int failures=0;
     for(int i=0;i<runner.getNumResults();++i)
