@@ -34,7 +34,7 @@ bool parseFloat(const juce::String& value, float& result)
     char* end = nullptr;
     errno = 0;
     const float parsed = std::strtof(text.c_str(), &end);
-    if (end == text.c_str() || *end != '\\0' || errno == ERANGE || !std::isfinite(parsed))
+    if (end == text.c_str() || *end != '\0' || errno == ERANGE || !std::isfinite(parsed))
         return false;
     result = parsed;
     return true;
