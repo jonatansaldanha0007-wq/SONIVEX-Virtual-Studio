@@ -37,8 +37,10 @@ int parseKey(const juce::String& value, int fallback)
     const auto key = value.trim().toLowerCase();
     if (key.length() < 2) return fallback;
     static const char* names[] = { "c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b" };
-    juce::String pitch = key.initialSectionContaining("0123456789");
-    juce::String octaveText = key.fromFirstOccurrenceOf(pitch, false, false);
+    const int digit = key.indexOfAnyOf("0123456789");
+    if (digit <= 0) return fallback;
+    const juce::String pitch = key.substring(0, digit);
+    const juce::String octaveText = key.substring(digit);
     if (pitch.isEmpty() || octaveText.isEmpty()) return fallback;
     int semitone = -1;
     for (int i = 0; i < 12; ++i) if (pitch == names[i]) semitone = i;
@@ -117,7 +119,7 @@ namespace sonivex
 SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juce::File& sfzFile)
 {
     SfzParseResult result;
-    Opcodes group, region;
+    Opcodes global, group, region;
     bool inRegion = false;
     int lineNumber = 0;
     juce::StringArray lines;
@@ -140,7 +142,8 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
             {
                 if (inRegion)
                 {
-                    Opcodes combined = group;
+                    Opcodes combined = global;
+                    combined.merge(group);
                     combined.merge(region);
                     applyRegion(combined, sfzFile, result, lineNumber);
                 }
@@ -159,7 +162,19 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
                 }
                 group = {};
             }
-            else if (section != "global" && section != "control" && section != "header")
+            else if (section == "global")
+            {
+                if (inRegion)
+                {
+                    Opcodes combined = global;
+                    combined.merge(group);
+                    combined.merge(region);
+                    applyRegion(combined, sfzFile, result, lineNumber);
+                    region = {};
+                    inRegion = false;
+                }
+            }
+            else if (section != "control" && section != "header")
                 result.warnings.add("Unsupported SFZ section <" + section + "> at line " + juce::String(lineNumber) + ".");
             line = line.fromFirstOccurrenceOf(">", false, false).trim();
         }
@@ -167,14 +182,15 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
         if (line.isNotEmpty())
         {
             if (inRegion) parseOpcodeLine(line, region);
-            else if (group.values.size() > 0 || line.contains("sample=")) parseOpcodeLine(line, group);
-            else parseOpcodeLine(line, group);
+            else if (group.values.size() > 0) parseOpcodeLine(line, group);
+            else parseOpcodeLine(line, global);
         }
     }
 
     if (inRegion)
     {
-        Opcodes combined = group;
+        Opcodes combined = global;
+        combined.merge(group);
         combined.merge(region);
         applyRegion(combined, sfzFile, result, lineNumber);
     }
