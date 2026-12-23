@@ -13,6 +13,10 @@ on:
       - ".github/workflows/build-audio-engine.yml"
   workflow_dispatch:
 
+concurrency:
+  group: sonivex-audio-engine-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-vst3:
     runs-on: windows-latest
