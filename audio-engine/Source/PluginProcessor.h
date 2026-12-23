@@ -38,7 +38,7 @@ private:
     std::unique_ptr<juce::AudioProcessorGraph> graph;
     std::atomic<float>* masterGainDb = nullptr;
 
-    void buildGraph();
+    void buildGraph(double sampleRate, int samplesPerBlock);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SONIVEXAudioProcessor)
 };
