@@ -12,6 +12,15 @@ SONIVEXAudioProcessor::SONIVEXAudioProcessor()
     masterGainDb = parameters.getRawParameterValue("master_gain_db");
     masterReverbWet = parameters.getRawParameterValue("master_reverb_wet");
     masterStereoWidth = parameters.getRawParameterValue("master_stereo_width");
+    const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto suffix = juce::String(i);
+        mixerGain[(size_t)i] = parameters.getRawParameterValue("mixer_gain_" + suffix);
+        mixerPan[(size_t)i] = parameters.getRawParameterValue("mixer_pan_" + suffix);
+        mixerMute[(size_t)i] = parameters.getRawParameterValue("mixer_mute_" + suffix);
+        mixerSolo[(size_t)i] = parameters.getRawParameterValue("mixer_solo_" + suffix);
+    }
     mixauraEnabled = parameters.getRawParameterValue("mixaura_enabled");
     mixauraBypass = parameters.getRawParameterValue("mixaura_bypass");
     mixauraKey = parameters.getRawParameterValue("mixaura_key");
@@ -41,6 +50,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout SONIVEXAudioProcessor::creat
         juce::NormalisableRange<float>{-60.0f, 6.0f, 0.1f}, -6.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_reverb_wet", 1}, "Master Reverb Wet", juce::NormalisableRange<float>{0.0f, 100.0f, 0.1f}, 0.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"master_stereo_width", 1}, "Master Stereo Width", juce::NormalisableRange<float>{0.0f, 200.0f, 0.1f}, 100.0f));
+    const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto suffix = juce::String(i);
+        const auto name = juce::String(mixerNames[i]);
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_gain_" + suffix, 1}, name + " Volume", juce::NormalisableRange<float>{0.0f, 150.0f, 0.1f}, 100.0f));
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_pan_" + suffix, 1}, name + " Pan", juce::NormalisableRange<float>{-100.0f, 100.0f, 0.1f}, 0.0f));
+        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_mute_" + suffix, 1}, name + " Mute", false));
+        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_solo_" + suffix, 1}, name + " Solo", false));
+    }
+    const char* mixerNames[] = { "Synth", "Drums", "SFZ" };
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto suffix = juce::String(i);
+        const auto name = juce::String(mixerNames[i]);
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_gain_" + suffix, 1}, name + " Volume", juce::NormalisableRange<float>{0.0f, 150.0f, 0.1f}, 100.0f));
+        layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mixer_pan_" + suffix, 1}, name + " Pan", juce::NormalisableRange<float>{-100.0f, 100.0f, 0.1f}, 0.0f));
+        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_mute_" + suffix, 1}, name + " Mute", false));
+        layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixer_solo_" + suffix, 1}, name + " Solo", false));
+    }
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixaura_enabled", 1}, "MixAura AT 007 Enabled", false));
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mixaura_bypass", 1}, "MixAura AT 007 Bypass", false));
 
@@ -122,6 +151,8 @@ void SONIVEXAudioProcessor::buildGraph(double sampleRate, int samplesPerBlock)
     auto rack = graph->addNode(std::make_unique<SonivexInstrumentRackProcessor>());
     if (!audioInput || !audioOutput || !midiInput || !rack) { instrumentRack = nullptr; graph.reset(); return; }
     instrumentRack = dynamic_cast<SonivexInstrumentRackProcessor*>(rack->getProcessor());
+    if (instrumentRack != nullptr)
+        instrumentRack->setMixerParameters(mixerGain, mixerPan, mixerMute, mixerSolo);
     for (int channel = 0; channel < 2; ++channel)
     {
         graph->addConnection({{audioInput->nodeID, channel}, {audioOutput->nodeID, channel}});
