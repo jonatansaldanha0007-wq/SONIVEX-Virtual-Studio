@@ -41,6 +41,8 @@ target_sources(SONIVEX_Studio PRIVATE
     Source/modules/SonivexInstrumentRackProcessor.h
     Source/modules/SonivexSfzParser.cpp
     Source/modules/SonivexSfzParser.h
+    Source/modules/SonivexSamplePlayer.cpp
+    Source/modules/SonivexSamplePlayer.h
 )
 
 add_library(mixaura_engine STATIC Source/modules/mixaura/TuneEngine.cpp)
@@ -55,7 +57,7 @@ endif()
 target_include_directories(SONIVEX_Studio PRIVATE Source Source/modules)
 target_compile_definitions(SONIVEX_Studio PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(SONIVEX_Studio
-    PRIVATE juce::juce_audio_utils juce::juce_dsp mixaura_engine
+    PRIVATE juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp mixaura_engine
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags
 )
 
@@ -72,6 +74,8 @@ if(SONIVEX_BUILD_TESTS)
         Source/modules/SonivexInstrumentRackProcessor.h
         Source/modules/SonivexSfzParser.cpp
         Source/modules/SonivexSfzParser.h
+        Source/modules/SonivexSamplePlayer.cpp
+        Source/modules/SonivexSamplePlayer.h
     )
     target_include_directories(SONIVEX_AudioEngineTests PRIVATE Source Source/modules)
     target_compile_definitions(SONIVEX_AudioEngineTests PRIVATE JUCE_UNIT_TESTS=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)

@@ -4,6 +4,7 @@
 #include "modules/SonivexInstrumentRackProcessor.h"
 #include "modules/mixaura/TuneEngine.h"
 #include "modules/SonivexSfzParser.h"
+#include "modules/SonivexSamplePlayer.h"
 
 class SonivexSynthSmokeTest final : public juce::UnitTest
 {
@@ -123,6 +124,26 @@ public:
 };
 static SonivexSfzParserTest sfzParserTest;
 
+class SonivexSamplePlayerTest final : public juce::UnitTest {
+public:
+ SonivexSamplePlayerTest():UnitTest("SONIVEX SFZ sample playback","Audio Engine"){}
+ void runTest() override {
+  beginTest("Loads WAV off-thread and renders from MIDI");
+  const auto folder=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("SONIVEX_SamplePlayer_Test");
+  folder.deleteRecursively();expect(folder.createDirectory());const auto wavFile=folder.getChildFile("tone.wav");
+  juce::WavAudioFormat wav;auto stream=wavFile.createOutputStream();expect(stream!=nullptr);
+  if(stream!=nullptr){juce::AudioBuffer<float> source(1,4096);for(int i=0;i<source.getNumSamples();++i)source.setSample(0,i,0.5f*std::sin(juce::MathConstants<float>::twoPi*440.0f*i/44100.0f));
+   std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(stream.release(),44100.0,1,24,{},0));expect(writer!=nullptr);if(writer!=nullptr)expect(writer->writeFromAudioSampleBuffer(source,0,source.getNumSamples()));}
+  const auto sfz=folder.getChildFile("test.sfz");expect(sfz.replaceWithText("<region> sample=tone.wav key=69 pitch_keycenter=69 ampeg_attack=0.001 ampeg_release=0.02"));
+  sonivex::SonivexSamplePlayer player;juce::String error;const bool loaded=player.loadSfzFile(sfz,error);expect(loaded,error);
+  expectEquals(player.getNumRegions(),1);expectEquals(player.getNumLoadedSamples(),1);
+  if(loaded){player.prepareToPlay(48000.0);juce::AudioBuffer<float> output(2,512);juce::MidiBuffer midi;midi.addEvent(juce::MidiMessage::noteOn(1,69,0.9f),0);player.processBlock(output,midi);
+   float peak=0.0f;bool finite=true;for(int ch=0;ch<2;++ch)for(int i=0;i<512;++i){const float x=output.getSample(ch,i);peak=juce::jmax(peak,std::abs(x));finite=finite&&std::isfinite(x);}expect(finite);expect(peak>0.001f);
+   midi.clear();midi.addEvent(juce::MidiMessage::noteOff(1,69),0);player.processBlock(output,midi);}
+  folder.deleteRecursively();
+ }
+}; static SonivexSamplePlayerTest samplePlayerTest;
+
 int main()
 {
     juce::UnitTestRunner runner;
@@ -132,6 +153,7 @@ int main()
     tests.add(&instrumentRackTest);
     tests.add(&mixauraEngineSmokeTest);
     tests.add(&sfzParserTest);
+    tests.add(&samplePlayerTest);
     runner.runTests(tests);
     int failures=0;
     for(int i=0;i<runner.getNumResults();++i)
