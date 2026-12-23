@@ -177,6 +177,8 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
                     region = {};
                     inRegion = false;
                 }
+                // A new global section starts a fresh inheritance chain.
+                group = {};
                 inGroup = false;
             }
             else if (section != "control" && section != "header")
