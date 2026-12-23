@@ -17,6 +17,12 @@ void SonivexInstrumentRackProcessor::prepareToPlay(double newSampleRate, int sam
     synthBuffer.setSize(2, samplesPerBlock, false, false, true);
     drumBuffer.setSize(2, samplesPerBlock, false, false, true);
     sampleBuffer.setSize(2, samplesPerBlock, false, false, true);
+    for (size_t channel = 0; channel < midiChannelCount; ++channel)
+    {
+        synthChannelBuffers[channel].setSize(2, samplesPerBlock, false, false, true);
+        drumChannelBuffers[channel].setSize(2, samplesPerBlock, false, false, true);
+        midiChannelMeterLevels[channel].store(0.0f, std::memory_order_relaxed);
+    }
     for (auto& gain : smoothedGain) { gain.reset(newSampleRate, 0.02); gain.setCurrentAndTargetValue(1.0f); }
     smoothedMeterPeaks.fill(0.0f);
     for (auto& level : mixerMeterLevels) level.store(0.0f, std::memory_order_relaxed);
@@ -107,6 +113,8 @@ void SonivexInstrumentRackProcessor::processBlock(juce::AudioBuffer<float>& buff
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
     synthBuffer.clear(); drumBuffer.clear(); sampleBuffer.clear();
+    for (size_t channel = 0; channel < midiChannelCount; ++channel)
+    { synthChannelBuffers[channel].clear(); drumChannelBuffers[channel].clear(); }
     const int samples = juce::jmin(buffer.getNumSamples(), synthBuffer.getNumSamples());
     int cursor = 0;
     for (const auto metadata : midi)
@@ -119,6 +127,14 @@ void SonivexInstrumentRackProcessor::processBlock(juce::AudioBuffer<float>& buff
     render(synthBuffer, drumBuffer, cursor, samples - cursor);
     if (samplePlayer.getNumRegions() > 0)
         samplePlayer.processBlock(sampleBuffer, midi, true);
+    for (size_t channel = 0; channel < midiChannelCount; ++channel)
+    {
+        float peak = 0.0f;
+        for (int sample = 0; sample < samples; ++sample)
+            peak = juce::jmax(peak, juce::jmax(std::abs(synthChannelBuffers[channel].getSample(0, sample)),
+                                               std::abs(drumChannelBuffers[channel].getSample(0, sample))));
+        midiChannelMeterLevels[channel].store(juce::jlimit(0.0f, 1.0f, peak), std::memory_order_relaxed);
+    }
     applyMixerAndSum(buffer);
 }
 
@@ -240,14 +256,14 @@ void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& synth, juc
 {
     for (int i = start; i < start + count; ++i)
     {
-        float synthMix = 0.0f;
-        float drumMix = 0.0f;
+        std::array<float, midiChannelCount> synthMix {}, drumMix {};
         for (auto& v : voices)
         {
             if (!v.active) continue;
             if (v.releasing) v.envelope += (0.0f - v.envelope) * releaseCoefficient;
             else v.envelope += (1.0f - v.envelope) * attackCoefficient;
-            synthMix += oscillator(v.phase, v.patch, v.increment) * v.envelope * v.velocity * 0.13f;
+            const auto channel = (size_t)(juce::jlimit(1, 16, v.channel) - 1);
+            synthMix[channel] += oscillator(v.phase, v.patch, v.increment) * v.envelope * v.velocity * 0.13f;
             v.phase += v.increment;
             if (v.phase >= twoPi) v.phase -= twoPi;
             if (v.releasing && v.envelope < 0.00004f) v = {};
@@ -268,14 +284,21 @@ void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& synth, juc
                 sample = (nextNoise() * 0.72f + static_cast<float>(std::sin(d.phase)) * 0.28f) * d.envelope;
                 d.phase += twoPi * d.frequency / sampleRate;
             }
-            else
-            {
-                sample = nextNoise() * d.envelope * 0.7f;
-            }
-            drumMix += sample * 0.22f;
+            else sample = nextNoise() * d.envelope * 0.7f;
+            const auto channel = (size_t)(juce::jlimit(1, 16, d.channel) - 1);
+            drumMix[channel] += sample * 0.22f;
             if (d.envelope < 0.0005f) d.active = false;
         }
-        synth.addSample(0, i, synthMix); synth.addSample(1, i, synthMix);
-        drum.addSample(0, i, drumMix); drum.addSample(1, i, drumMix);
+        for (size_t channel = 0; channel < midiChannelCount; ++channel)
+        {
+            synthChannelBuffers[channel].addSample(0, i, synthMix[channel]);
+            synthChannelBuffers[channel].addSample(1, i, synthMix[channel]);
+            drumChannelBuffers[channel].addSample(0, i, drumMix[channel]);
+            drumChannelBuffers[channel].addSample(1, i, drumMix[channel]);
+            synth.addSample(0, i, synthMix[channel]);
+            synth.addSample(1, i, synthMix[channel]);
+            drum.addSample(0, i, drumMix[channel]);
+            drum.addSample(1, i, drumMix[channel]);
+        }
     }
 }

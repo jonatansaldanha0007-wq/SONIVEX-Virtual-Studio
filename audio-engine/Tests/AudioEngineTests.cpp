@@ -86,6 +86,11 @@ public:
                 difference = juce::jmax(difference, std::abs(combined.getSample(ch, i)
                     - first.getSample(ch, i) - second.getSample(ch, i)));
         expect(difference < 0.00001f, "Each MIDI channel must retain its own selected patch.");
+        beginTest("MIDI channel activity meters remain independent");
+        expect(combinedRack.getMidiChannelMeterLevel(0) > 0.0f, "Channel 1 should report synth activity.");
+        expect(combinedRack.getMidiChannelMeterLevel(1) > 0.0f, "Channel 2 should report synth activity.");
+        expectEquals(combinedRack.getMidiChannelMeterLevel(2), 0.0f);
+
     }
 };
 static SonivexInstrumentRackTest instrumentRackTest;

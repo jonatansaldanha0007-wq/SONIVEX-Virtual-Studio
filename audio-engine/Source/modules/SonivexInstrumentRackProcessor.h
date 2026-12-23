@@ -16,6 +16,8 @@ public:
     // Load only while audio processing is suspended.
     bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
     static constexpr size_t mixerChannelCount = 3;
+    static constexpr size_t midiChannelCount = 16;
+    float getMidiChannelMeterLevel(int channel) const noexcept { return channel >= 0 && channel < (int)midiChannelCount ? midiChannelMeterLevels[(size_t)channel].load(std::memory_order_relaxed) : 0.0f; }
     float getMixerMeterLevel(int channel) const noexcept { return channel >= 0 && channel < (int)mixerChannelCount ? mixerMeterLevels[(size_t)channel].load(std::memory_order_relaxed) : 0.0f; }
     void setMixerParameters(const std::array<std::atomic<float>*, mixerChannelCount>& gain,
                             const std::array<std::atomic<float>*, mixerChannelCount>& pan,
@@ -75,6 +77,8 @@ private:
     uint32_t noiseState = 0x12345678u;
     sonivex::SonivexSamplePlayer samplePlayer;
     juce::AudioBuffer<float> synthBuffer, drumBuffer, sampleBuffer;
+    std::array<juce::AudioBuffer<float>, midiChannelCount> synthChannelBuffers, drumChannelBuffers;
+    std::array<std::atomic<float>, midiChannelCount> midiChannelMeterLevels {};
     std::array<std::atomic<float>*, mixerChannelCount> mixerGain {}, mixerPan {}, mixerMute {}, mixerSolo {};
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, mixerChannelCount> smoothedGain;
     std::array<std::atomic<float>, mixerChannelCount> mixerMeterLevels {};
