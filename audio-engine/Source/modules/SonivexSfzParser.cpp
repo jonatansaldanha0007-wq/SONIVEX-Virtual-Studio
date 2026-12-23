@@ -1,5 +1,5 @@
 #include "SonivexSfzParser.h"
-#include <cmath>
+#include <cmath>\n#include <cerrno>\n#include <cstdlib>
 
 namespace
 {
@@ -15,19 +15,27 @@ struct Opcodes
 
 bool parseInteger(const juce::String& value, int& result)
 {
-    if (!value.containsOnly("0123456789-")) return false;
-    bool ok = false;
-    result = value.getIntValue();
-    ok = !value.isEmpty();
-    return ok;
+    const auto text = value.trim();
+    if (text.isEmpty()) return false;
+    const int firstDigit = text[0] == '-' ? 1 : 0;
+    if (firstDigit == text.length()) return false;
+    for (int i = firstDigit; i < text.length(); ++i)
+        if (text[i] < '0' || text[i] > '9') return false;
+    result = text.getIntValue();
+    return true;
 }
 
 bool parseFloat(const juce::String& value, float& result)
 {
-    bool ok = false;
-    result = value.getFloatValue();
-    ok = !value.isEmpty() && std::isfinite(result);
-    return ok;
+    const auto text = value.trim().toStdString();
+    if (text.empty()) return false;
+    char* end = nullptr;
+    errno = 0;
+    const float parsed = std::strtof(text.c_str(), &end);
+    if (end == text.c_str() || *end != '\\0' || errno == ERANGE || !std::isfinite(parsed))
+        return false;
+    result = parsed;
+    return true;
 }
 
 int parseKey(const juce::String& value, int fallback)
