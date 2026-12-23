@@ -5,7 +5,6 @@
 namespace
 {
 constexpr double twoPi = 6.28318530717958647692;
-constexpr float pi = 3.14159265358979323846f;
 }
 
 SonivexInstrumentRackProcessor::SonivexInstrumentRackProcessor()
@@ -105,6 +104,8 @@ void SonivexInstrumentRackProcessor::drumOn(int note, float velocity) noexcept
     d.note = note;
     d.envelope = juce::jlimit(0.0f, 1.0f, velocity);
     d.frequency = note == 36 ? 95.0 : (note == 38 || note == 40 ? 185.0 : 6500.0);
+    const double decaySeconds = note == 36 ? 0.42 : ((note == 38 || note == 40) ? 0.19 : 0.075);
+    d.decayCoefficient = static_cast<float>(std::exp(-1.0 / (decaySeconds * sampleRate)));
     d.active = true;
 }
 
@@ -116,9 +117,26 @@ float SonivexInstrumentRackProcessor::nextNoise() noexcept
     return static_cast<float>(static_cast<int32_t>(noiseState)) / 2147483648.0f;
 }
 
-float SonivexInstrumentRackProcessor::oscillator(double phase, Patch patch) const noexcept
+float SonivexInstrumentRackProcessor::polyBlep(float phase, float increment) noexcept
+{
+    if (increment <= 0.0f) return 0.0f;
+    if (phase < increment)
+    {
+        const float t = phase / increment;
+        return t + t - t * t - 1.0f;
+    }
+    if (phase > 1.0f - increment)
+    {
+        const float t = (phase - 1.0f) / increment;
+        return t * t + t + t + 1.0f;
+    }
+    return 0.0f;
+}
+
+float SonivexInstrumentRackProcessor::oscillator(double phase, Patch patch, double phaseIncrement) const noexcept
 {
     const float p = static_cast<float>(phase / twoPi);
+    const float dt = static_cast<float>(juce::jlimit(0.0, 0.49, phaseIncrement / twoPi));
     switch (patch)
     {
         case Patch::PianoLike:
@@ -130,7 +148,10 @@ float SonivexInstrumentRackProcessor::oscillator(double phase, Patch patch) cons
         case Patch::WarmPad:
             return 0.65f * std::sin(static_cast<float>(phase)) + 0.2f * std::sin(static_cast<float>(phase + 0.018)) + 0.15f * std::sin(static_cast<float>(phase * 2.0));
         case Patch::Lead:
-            return 0.55f * std::sin(static_cast<float>(phase)) + 0.45f * (2.0f * p - 1.0f);
+        {
+            const float bandLimitedSaw = (2.0f * p - 1.0f) - polyBlep(p, dt);
+            return 0.55f * std::sin(static_cast<float>(phase)) + 0.45f * bandLimitedSaw;
+        }
     }
     return 0.0f;
 }
@@ -147,7 +168,7 @@ void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& buffer, in
             if (!v.active) continue;
             if (v.releasing) v.envelope += (0.0f - v.envelope) * releaseCoefficient;
             else v.envelope += (1.0f - v.envelope) * attackCoefficient;
-            mix += oscillator(v.phase, patch) * v.envelope * v.velocity * 0.13f;
+            mix += oscillator(v.phase, patch, v.increment) * v.envelope * v.velocity * 0.13f;
             v.phase += v.increment;
             if (v.phase >= twoPi) v.phase -= twoPi;
             if (v.releasing && v.envelope < 0.00004f) v = {};
@@ -155,8 +176,7 @@ void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& buffer, in
         for (auto& d : drums)
         {
             if (!d.active) continue;
-            const float decay = d.note == 42 || d.note == 46 ? 0.9975f : 0.9945f;
-            d.envelope *= decay;
+            d.envelope *= d.decayCoefficient;
             float sample = 0.0f;
             if (d.note == 36)
             {
