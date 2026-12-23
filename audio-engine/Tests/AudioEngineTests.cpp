@@ -99,8 +99,8 @@ public:
     {
         beginTest("Parses regions, group inheritance, key/velocity ranges and envelope opcodes");
         const juce::String sfz =
-            "<group> ampeg_attack=0.01 ampeg_release=0.4 volume=-2\\n"
-            "<region> sample=piano/C4.wav lokey=48 hikey=60 pitch_keycenter=60 lovel=1 hivel=90 loop_mode=loop_continuous loop_start=100 loop_end=900\\n"
+            "<group> ampeg_attack=0.01 ampeg_release=0.4 volume=-2\n"
+            "<region> sample=piano/C4.wav lokey=48 hikey=60 pitch_keycenter=60 lovel=1 hivel=90 loop_mode=loop_continuous loop_start=100 loop_end=900\n"
             "<region> sample=piano/C5.wav key=72 pitch_keycenter=72 pan=15";
         const auto parsed = sonivex::SonivexSfzParser::parseText(sfz, juce::File("/instruments/test.sfz"));
         expect(parsed.wasSuccessful());
