@@ -229,7 +229,11 @@ void SONIVEXAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     reverbParams.dryLevel = 1.0f; reverbParams.width = 1.0f; reverbParams.freezeMode = 0.0f;
     masterReverb.setParameters(reverbParams);
     if (reverbParams.wetLevel > 0.0001f && buffer.getNumChannels() >= 2)
-        masterReverb.process(buffer.getWritePointer(0), buffer.getWritePointer(1), buffer.getNumSamples());
+    {
+        juce::dsp::AudioBlock<float> reverbBlock(buffer);
+        juce::dsp::ProcessContextReplacing<float> reverbContext(reverbBlock);
+        masterReverb.process(reverbContext);
+    }
 
     const float gainDb = masterGainDb != nullptr ? masterGainDb->load(std::memory_order_relaxed) : -6.0f;
     masterGainLinear.setTargetValue(juce::Decibels::decibelsToGain(gainDb));
