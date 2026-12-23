@@ -1,0 +1,73 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include <array>
+#include <cstdint>
+
+class SonivexInstrumentRackProcessor final : public juce::AudioProcessor
+{
+public:
+    SonivexInstrumentRackProcessor();
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override;
+
+    juce::AudioProcessorEditor* createEditor() override { return nullptr; }
+    bool hasEditor() const override { return false; }
+    const juce::String getName() const override { return "SONIVEX Instrument Rack"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 1.5; }
+    int getNumPrograms() override { return 5; }
+    int getCurrentProgram() override { return currentProgram; }
+    void setCurrentProgram(int index) override { currentProgram = juce::jlimit(0, 4, index); }
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
+    void getStateInformation(juce::MemoryBlock&) override {}
+    void setStateInformation(const void*, int) override {}
+
+private:
+    enum class Patch : int { PianoLike = 0, ElectricKeys, Bass, WarmPad, Lead };
+    struct Voice
+    {
+        int note = -1;
+        int channel = 1;
+        double phase = 0.0;
+        double increment = 0.0;
+        float envelope = 0.0f;
+        float velocity = 0.0f;
+        bool releasing = false;
+        bool active = false;
+    };
+    struct DrumVoice
+    {
+        int note = -1;
+        double phase = 0.0;
+        double frequency = 0.0;
+        float envelope = 0.0f;
+        float noise = 0.0f;
+        bool active = false;
+    };
+
+    static constexpr size_t voiceCount = 24;
+    static constexpr size_t drumVoiceCount = 12;
+    std::array<Voice, voiceCount> voices {};
+    std::array<DrumVoice, drumVoiceCount> drums {};
+    double sampleRate = 44100.0;
+    float attackCoefficient = 0.0f;
+    float releaseCoefficient = 0.0f;
+    int currentProgram = 0;
+    uint32_t noiseState = 0x12345678u;
+
+    void handleMidi(const juce::MidiMessage& message) noexcept;
+    void noteOn(int channel, int note, float velocity) noexcept;
+    void noteOff(int channel, int note) noexcept;
+    void drumOn(int note, float velocity) noexcept;
+    void render(juce::AudioBuffer<float>& buffer, int start, int count) noexcept;
+    float nextNoise() noexcept;
+    float oscillator(double phase, Patch patch) const noexcept;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SonivexInstrumentRackProcessor)
+};
