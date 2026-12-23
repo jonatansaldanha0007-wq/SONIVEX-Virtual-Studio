@@ -81,7 +81,6 @@ void SONIVEXAudioProcessorEditor::MixerStrip::resized()
 SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
-    setSize(900, 900);
     setResizable(true, true);
     setResizeLimits(680, 650, 1200, 1400);
 
@@ -118,6 +117,7 @@ SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& 
     parameterViewport.setColour(juce::ScrollBar::thumbColourId, juce::Colour(0xff536273));
     addAndMakeVisible(parameterViewport);
     startTimerHz(30);
+    setSize(900, 900);
 }
 
 void SONIVEXAudioProcessorEditor::timerCallback()
@@ -173,7 +173,8 @@ void SONIVEXAudioProcessorEditor::resized()
     const int gap = 12;
     const int stripWidth = (getWidth() - margin * 2 - gap * 2) / 3;
     for (int i = 0; i < 3; ++i)
-        mixerStrips[(size_t)i]->setBounds(margin + i * (stripWidth + gap), 118, stripWidth, 224);
+        if (mixerStrips[(size_t)i] != nullptr)
+            mixerStrips[(size_t)i]->setBounds(margin + i * (stripWidth + gap), 118, stripWidth, 224);
 
     advancedHeading.setBounds(margin, 354, getWidth() - margin * 2, 24);
     parameterViewport.setBounds(margin, 380, getWidth() - margin * 2, getHeight() - 396);
