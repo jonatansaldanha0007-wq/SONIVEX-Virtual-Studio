@@ -121,6 +121,7 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
     SfzParseResult result;
     Opcodes global, group, region;
     bool inRegion = false;
+    bool inGroup = false;
     int lineNumber = 0;
     juce::StringArray lines;
     lines.addLines(source);
@@ -149,6 +150,7 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
                 }
                 region = {};
                 inRegion = true;
+                inGroup = false;
             }
             else if (section == "group")
             {
@@ -161,6 +163,7 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
                     inRegion = false;
                 }
                 group = {};
+                inGroup = true;
             }
             else if (section == "global")
             {
@@ -173,6 +176,7 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
                     region = {};
                     inRegion = false;
                 }
+                inGroup = false;
             }
             else if (section != "control" && section != "header")
                 result.warnings.add("Unsupported SFZ section <" + section + "> at line " + juce::String(lineNumber) + ".");
@@ -182,7 +186,7 @@ SfzParseResult SonivexSfzParser::parseText(const juce::String& source, const juc
         if (line.isNotEmpty())
         {
             if (inRegion) parseOpcodeLine(line, region);
-            else if (group.values.size() > 0) parseOpcodeLine(line, group);
+            else if (inGroup) parseOpcodeLine(line, group);
             else parseOpcodeLine(line, global);
         }
     }
