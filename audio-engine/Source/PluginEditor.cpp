@@ -4,6 +4,7 @@ SONIVEXAudioProcessorEditor::MixerStrip::MixerStrip(
     juce::AudioProcessorValueTreeState& state, int channel, const juce::String& channelName)
 {
     const auto suffix = juce::String(channel);
+    addAndMakeVisible(meter);
     title.setText(channelName, juce::dontSendNotification);
     title.setJustificationType(juce::Justification::centred);
     title.setColour(juce::Label::textColourId, juce::Colour(0xfff1f5f9));
@@ -38,13 +39,38 @@ SONIVEXAudioProcessorEditor::MixerStrip::MixerStrip(
         state, "mixer_solo_" + suffix, solo);
 }
 
+void SONIVEXAudioProcessorEditor::MixerStrip::setMeterLevel(float level) noexcept
+{
+    meter.setLevel(level);
+}
+
+void SONIVEXAudioProcessorEditor::MixerStrip::LevelMeter::paint(juce::Graphics& g)
+{
+    auto area = getLocalBounds().toFloat();
+    g.setColour(juce::Colour(0xff0a0e12));
+    g.fillRoundedRectangle(area, 4.0f);
+    auto inner = area.reduced(2.0f);
+    const float filled = inner.getHeight() * level;
+    g.setColour(juce::Colour(0xff26343d));
+    g.fillRoundedRectangle(inner, 2.0f);
+    if (filled > 0.0f)
+    {
+        auto bar = inner.withTop(inner.getBottom() - filled);
+        g.setColour(level > 0.92f ? juce::Colour(0xffe05a5a) : (level > 0.70f ? juce::Colour(0xffe5a34b) : juce::Colour(0xff42c7a5)));
+        g.fillRoundedRectangle(bar, 2.0f);
+    }
+}
+
 void SONIVEXAudioProcessorEditor::MixerStrip::resized()
 {
     auto area = getLocalBounds().reduced(10);
     title.setBounds(area.removeFromTop(28));
     auto controls = area.removeFromTop(174);
-    gain.setBounds(controls.removeFromLeft(76).withSizeKeepingCentre(76, 170));
-    controls.removeFromLeft(8);
+    auto faderArea = controls.removeFromLeft(102);
+    gain.setBounds(faderArea.removeFromLeft(76).withSizeKeepingCentre(76, 170));
+    faderArea.removeFromLeft(4);
+    meter.setBounds(faderArea.withSizeKeepingCentre(14, 132));
+    controls.removeFromLeft(4);
     pan.setBounds(controls.removeFromTop(42));
     controls.removeFromTop(8);
     auto buttons = controls.removeFromTop(30);
@@ -91,6 +117,14 @@ SONIVEXAudioProcessorEditor::SONIVEXAudioProcessorEditor(SONIVEXAudioProcessor& 
     parameterViewport.setScrollBarsShown(true, false);
     parameterViewport.setColour(juce::ScrollBar::thumbColourId, juce::Colour(0xff536273));
     addAndMakeVisible(parameterViewport);
+    startTimerHz(30);
+}
+
+void SONIVEXAudioProcessorEditor::timerCallback()
+{
+    for (int i = 0; i < 3; ++i)
+        if (mixerStrips[(size_t)i] != nullptr)
+            mixerStrips[(size_t)i]->setMeterLevel(audioProcessor.getMixerMeterLevel(i));
 }
 
 void SONIVEXAudioProcessorEditor::chooseSfzFile()

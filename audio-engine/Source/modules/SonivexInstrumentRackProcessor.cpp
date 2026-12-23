@@ -18,6 +18,8 @@ void SonivexInstrumentRackProcessor::prepareToPlay(double newSampleRate, int sam
     drumBuffer.setSize(2, samplesPerBlock, false, false, true);
     sampleBuffer.setSize(2, samplesPerBlock, false, false, true);
     for (auto& gain : smoothedGain) { gain.reset(newSampleRate, 0.02); gain.setCurrentAndTargetValue(1.0f); }
+    smoothedMeterPeaks.fill(0.0f);
+    for (auto& level : mixerMeterLevels) level.store(0.0f, std::memory_order_relaxed);
     sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
     samplePlayer.prepareToPlay(sampleRate);
     attackCoefficient = 1.0f - std::exp(-1.0f / (0.012f * static_cast<float>(sampleRate)));
@@ -71,14 +73,19 @@ void SonivexInstrumentRackProcessor::applyMixerAndSum(juce::AudioBuffer<float>& 
         auto* right = sources[ch]->getWritePointer(1);
         auto* outL = output.getWritePointer(0);
         auto* outR = output.getNumChannels() > 1 ? output.getWritePointer(1) : nullptr;
+        float blockPeak = 0.0f;
         for (int i = 0; i < sampleCount; ++i)
         {
             const float gain = smoothedGain[ch].getNextValue();
             const float l = left[i] * gain * leftPan;
             const float r = right[i] * gain * rightPan;
+            blockPeak = juce::jmax(blockPeak, juce::jmax(std::abs(l), std::abs(r)));
             outL[i] += outR != nullptr ? l : 0.5f * (l + r);
             if (outR != nullptr) outR[i] += r;
         }
+        const float release = std::exp(-static_cast<float>(sampleCount) / (0.35f * static_cast<float>(sampleRate)));
+        smoothedMeterPeaks[ch] = juce::jmax(blockPeak, smoothedMeterPeaks[ch] * release);
+        mixerMeterLevels[ch].store(juce::jlimit(0.0f, 1.0f, smoothedMeterPeaks[ch]), std::memory_order_relaxed);
     }
 }
 

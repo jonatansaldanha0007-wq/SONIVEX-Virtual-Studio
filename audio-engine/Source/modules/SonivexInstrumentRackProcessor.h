@@ -16,6 +16,7 @@ public:
     // Load only while audio processing is suspended.
     bool loadSfzInstrument(const juce::File& sfzFile, juce::String& error);
     static constexpr size_t mixerChannelCount = 3;
+    float getMixerMeterLevel(int channel) const noexcept { return channel >= 0 && channel < (int)mixerChannelCount ? mixerMeterLevels[(size_t)channel].load(std::memory_order_relaxed) : 0.0f; }
     void setMixerParameters(const std::array<std::atomic<float>*, mixerChannelCount>& gain,
                             const std::array<std::atomic<float>*, mixerChannelCount>& pan,
                             const std::array<std::atomic<float>*, mixerChannelCount>& mute,
@@ -73,6 +74,8 @@ private:
     juce::AudioBuffer<float> synthBuffer, drumBuffer, sampleBuffer;
     std::array<std::atomic<float>*, mixerChannelCount> mixerGain {}, mixerPan {}, mixerMute {}, mixerSolo {};
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, mixerChannelCount> smoothedGain;
+    std::array<std::atomic<float>, mixerChannelCount> mixerMeterLevels {};
+    std::array<float, mixerChannelCount> smoothedMeterPeaks {};
     void applyMixerAndSum(juce::AudioBuffer<float>& output) noexcept;
 
     void handleMidi(const juce::MidiMessage& message) noexcept;
