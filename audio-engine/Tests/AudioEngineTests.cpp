@@ -52,6 +52,40 @@ public:
         for(int ch=0;ch<2;++ch) for(int i=0;i<512;++i) peak=juce::jmax(peak,std::abs(audio.getSample(ch,i)));
         expect(peak > 0.0001f);
         expectEquals(rack.getNumPrograms(), 5);
+
+        beginTest("Program Change is independent across MIDI channels");
+        SonivexInstrumentRackProcessor combinedRack;
+        combinedRack.prepareToPlay(48000.0, 512);
+        juce::AudioBuffer<float> combined(2, 512);
+        juce::MidiBuffer combinedMidi;
+        combinedMidi.addEvent(juce::MidiMessage::programChange(1, 1), 0);
+        combinedMidi.addEvent(juce::MidiMessage::programChange(2, 3), 0);
+        combinedMidi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 1);
+        combinedMidi.addEvent(juce::MidiMessage::noteOn(2, 60, 0.8f), 1);
+        combinedRack.processBlock(combined, combinedMidi);
+
+        SonivexInstrumentRackProcessor firstRack;
+        firstRack.prepareToPlay(48000.0, 512);
+        juce::AudioBuffer<float> first(2, 512);
+        juce::MidiBuffer firstMidi;
+        firstMidi.addEvent(juce::MidiMessage::programChange(1, 1), 0);
+        firstMidi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 1);
+        firstRack.processBlock(first, firstMidi);
+
+        SonivexInstrumentRackProcessor secondRack;
+        secondRack.prepareToPlay(48000.0, 512);
+        juce::AudioBuffer<float> second(2, 512);
+        juce::MidiBuffer secondMidi;
+        secondMidi.addEvent(juce::MidiMessage::programChange(2, 3), 0);
+        secondMidi.addEvent(juce::MidiMessage::noteOn(2, 60, 0.8f), 1);
+        secondRack.processBlock(second, secondMidi);
+
+        float difference = 0.0f;
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < 512; ++i)
+                difference = juce::jmax(difference, std::abs(combined.getSample(ch, i)
+                    - first.getSample(ch, i) - second.getSample(ch, i)));
+        expect(difference < 0.00001f, "Each MIDI channel must retain its own selected patch.");
     }
 };
 static SonivexInstrumentRackTest instrumentRackTest;

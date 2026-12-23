@@ -26,6 +26,7 @@ void SonivexInstrumentRackProcessor::prepareToPlay(double newSampleRate, int sam
     releaseCoefficient = 1.0f - std::exp(-1.0f / (0.18f * static_cast<float>(sampleRate)));
     for (auto& voice : voices) voice = {};
     for (auto& drum : drums) drum = {};
+    channelPrograms.fill(0);
 }
 
 void SonivexInstrumentRackProcessor::releaseResources()
@@ -124,11 +125,16 @@ void SonivexInstrumentRackProcessor::processBlock(juce::AudioBuffer<float>& buff
 void SonivexInstrumentRackProcessor::handleMidi(const juce::MidiMessage& message) noexcept
 {
     if (message.isProgramChange())
-        currentProgram = juce::jlimit(0, 4, message.getProgramChangeNumber());
+    {
+        const int channel = juce::jlimit(1, 16, message.getChannel());
+        channelPrograms[(size_t)(channel - 1)] = juce::jlimit(0, 4, message.getProgramChangeNumber());
+        if (channel == 1)
+            currentProgram = channelPrograms[0];
+    }
     else if (message.isNoteOn())
     {
         const int channel = message.getChannel();
-        if (channel == 10) drumOn(message.getNoteNumber(), message.getFloatVelocity());
+        if (channel == 10) drumOn(channel, message.getNoteNumber(), message.getFloatVelocity());
         else noteOn(channel, message.getNoteNumber(), message.getFloatVelocity());
     }
     else if (message.isNoteOff())
@@ -137,8 +143,13 @@ void SonivexInstrumentRackProcessor::handleMidi(const juce::MidiMessage& message
     }
     else if (message.isAllNotesOff() || message.isAllSoundOff())
     {
-        for (auto& voice : voices) voice.releasing = true;
-        for (auto& drum : drums) drum.active = false;
+        const int channel = message.getChannel();
+        for (auto& voice : voices)
+            if (channel == 0 || voice.channel == channel)
+                voice.releasing = true;
+        for (auto& drum : drums)
+            if (channel == 0 || drum.channel == channel)
+                drum.active = false;
     }
 }
 
@@ -151,6 +162,7 @@ void SonivexInstrumentRackProcessor::noteOn(int channel, int note, float velocit
     v = {};
     v.note = note;
     v.channel = channel;
+    v.patch = static_cast<Patch>(channelPrograms[(size_t)(juce::jlimit(1, 16, channel) - 1)]);
     v.increment = twoPi * juce::MidiMessage::getMidiNoteInHertz(note) / sampleRate;
     v.velocity = juce::jlimit(0.0f, 1.0f, velocity);
     v.active = true;
@@ -162,13 +174,14 @@ void SonivexInstrumentRackProcessor::noteOff(int channel, int note) noexcept
         if (v.active && v.channel == channel && v.note == note) v.releasing = true;
 }
 
-void SonivexInstrumentRackProcessor::drumOn(int note, float velocity) noexcept
+void SonivexInstrumentRackProcessor::drumOn(int channel, int note, float velocity) noexcept
 {
     auto it = std::find_if(drums.begin(), drums.end(), [](const DrumVoice& d) { return !d.active; });
     if (it == drums.end()) it = drums.begin();
     auto& d = *it;
     d = {};
     d.note = note;
+    d.channel = channel;
     d.envelope = juce::jlimit(0.0f, 1.0f, velocity);
     d.frequency = note == 36 ? 95.0 : (note == 38 || note == 40 ? 185.0 : 6500.0);
     const double decaySeconds = note == 36 ? 0.42 : ((note == 38 || note == 40) ? 0.19 : 0.075);
@@ -225,7 +238,6 @@ float SonivexInstrumentRackProcessor::oscillator(double phase, Patch patch, doub
 
 void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& synth, juce::AudioBuffer<float>& drum, int start, int count) noexcept
 {
-    const auto patch = static_cast<Patch>(currentProgram);
     for (int i = start; i < start + count; ++i)
     {
         float synthMix = 0.0f;
@@ -235,7 +247,7 @@ void SonivexInstrumentRackProcessor::render(juce::AudioBuffer<float>& synth, juc
             if (!v.active) continue;
             if (v.releasing) v.envelope += (0.0f - v.envelope) * releaseCoefficient;
             else v.envelope += (1.0f - v.envelope) * attackCoefficient;
-            synthMix += oscillator(v.phase, patch, v.increment) * v.envelope * v.velocity * 0.13f;
+            synthMix += oscillator(v.phase, v.patch, v.increment) * v.envelope * v.velocity * 0.13f;
             v.phase += v.increment;
             if (v.phase >= twoPi) v.phase -= twoPi;
             if (v.releasing && v.envelope < 0.00004f) v = {};

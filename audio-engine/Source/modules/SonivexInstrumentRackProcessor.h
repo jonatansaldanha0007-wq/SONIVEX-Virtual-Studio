@@ -43,6 +43,7 @@ private:
     {
         int note = -1;
         int channel = 1;
+        Patch patch = Patch::PianoLike;
         double phase = 0.0;
         double increment = 0.0;
         float envelope = 0.0f;
@@ -53,6 +54,7 @@ private:
     struct DrumVoice
     {
         int note = -1;
+        int channel = 10;
         double phase = 0.0;
         double frequency = 0.0;
         float envelope = 0.0f;
@@ -69,6 +71,7 @@ private:
     float attackCoefficient = 0.0f;
     float releaseCoefficient = 0.0f;
     int currentProgram = 0;
+    std::array<int, 16> channelPrograms {};
     uint32_t noiseState = 0x12345678u;
     sonivex::SonivexSamplePlayer samplePlayer;
     juce::AudioBuffer<float> synthBuffer, drumBuffer, sampleBuffer;
@@ -81,7 +84,7 @@ private:
     void handleMidi(const juce::MidiMessage& message) noexcept;
     void noteOn(int channel, int note, float velocity) noexcept;
     void noteOff(int channel, int note) noexcept;
-    void drumOn(int note, float velocity) noexcept;
+    void drumOn(int channel, int note, float velocity) noexcept;
     void render(juce::AudioBuffer<float>& synth, juce::AudioBuffer<float>& drum, int start, int count) noexcept;
     float nextNoise() noexcept;
     float oscillator(double phase, Patch patch, double increment) const noexcept;
