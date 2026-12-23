@@ -37,6 +37,7 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     std::unique_ptr<juce::AudioProcessorGraph> graph;
     std::atomic<float>* masterGainDb = nullptr;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> masterGainLinear;
 
     void buildGraph(double sampleRate, int samplesPerBlock);
 
