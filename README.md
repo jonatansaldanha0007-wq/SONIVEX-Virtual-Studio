@@ -37,8 +37,8 @@ This is a prototype foundation. It is not yet a finished DAW, a full plugin host
 ## Architecture
 
 - **Godot companion:** room, avatar, camera, navigation, station interaction, and visual UI.
-- **JUCE/C++ VST3:** audio processing and host automation inside the DAW; remains a separate codebase.
-- **Local IPC bridge:** versioned loopback-only communication between the companion and an authorized plugin endpoint.
+- **JUCE/C++ audio engine (planned):** audio processing, plugin hosting, routing, parameter state and export; separate from the Godot process.
+- **Local IPC bridge:** versioned loopback-only communication between the companion and an authorized native endpoint.
 - **Future services:** optional collaboration, rooms, presence, and voice; never prerequisites for local use.
 
 The real-time audio callback must remain isolated from rendering, networking, blocking I/O, and unnecessary allocations.
@@ -49,6 +49,15 @@ The Godot bridge client and protocol contract exist, but the matching JUCE/VST3 
 
 Do not describe the project as FL Studio-integrated until the Windows bridge endpoint and real DAW behavior have been built and tested.
 
+## Engineering handoff preparation
+
+The `muse-handoff-prep` branch adds two implementation specifications for the next development phase:
+
+- [Muse AI Engineering Handoff](docs/MUSE-HANDOFF.md): verified baseline, product boundaries, milestones, acceptance criteria and instructions for continuing this repository without replacing it.
+- [Plugin Hosting Strategy](docs/PLUGIN-HOSTING-STRATEGY.md): VST3-first plugin scanning/hosting, conditional VST2 support, crash containment, session persistence and lawful FL Studio interoperability.
+
+These documents are specifications, not claims that the described audio features are already implemented.
+
 ## Development checks
 
 - Open the project in Godot and run the main scene.
@@ -56,4 +65,4 @@ Do not describe the project as FL Studio-integrated until the Windows bridge end
 - Check the **Actions** tab in GitHub for the headless import/smoke workflow.
 - Keep generated imports and local build output out of commits.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IPC-PROTOCOL.md](docs/IPC-PROTOCOL.md), [docs/BRIDGE-IMPLEMENTATION.md](docs/BRIDGE-IMPLEMENTATION.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IPC-PROTOCOL.md](docs/IPC-PROTOCOL.md), [docs/BRIDGE-IMPLEMENTATION.md](docs/BRIDGE-IMPLEMENTATION.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/IMPLEMENTATION-CHECKLIST.md](docs/IMPLEMENTATION-CHECKLIST.md).
